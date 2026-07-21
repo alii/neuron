@@ -1,0 +1,53 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { ChannelType, type ForumChannel } from "discord.js";
+import { getDiscordClient } from "../discord-client.ts";
+import { formatError, successResponse } from "../helpers.ts";
+
+export function registerForumTools(server: McpServer): void {
+  server.registerTool(
+    "discord_create_forum_post",
+    {
+      title: "Create Forum Post",
+      description:
+        "Create a new post (thread with starter message) in a forum channel.",
+      inputSchema: {
+        channelId: z.string().describe("Forum channel ID"),
+        title: z.string().max(100).describe("Post title (thread name)"),
+        content: z.string().max(2000).describe("Initial message content"),
+        tags: z
+          .array(z.string())
+          .optional()
+          .describe("Array of tag IDs to apply to the post"),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    async ({ channelId, title, content, tags }) => {
+      try {
+        const client = await getDiscordClient();
+        const channel = await client.channels.fetch(channelId);
+        if (!channel || channel.type !== ChannelType.GuildForum) {
+          return formatError("Channel not found or is not a forum channel");
+        }
+        const forum = channel as ForumChannel;
+        const thread = await forum.threads.create({
+          name: title,
+          message: { content },
+          appliedTags: tags,
+        });
+        return successResponse({
+          threadId: thread.id,
+          name: thread.name,
+          url: `https://discord.com/channels/${thread.guildId}/${thread.id}`,
+        });
+      } catch (error) {
+        return formatError(error);
+      }
+    }
+  );
+}

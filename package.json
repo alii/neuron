@@ -1,0 +1,25 @@
+{
+  "name": "neuron",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts"
+  },
+  "dependencies": {
+    "@discordjs/opus": "^0.10.0",
+    "@discordjs/voice": "^0.19.2",
+    "@elevenlabs/client": "^1.8.1",
+    "@elevenlabs/elevenlabs-js": "^2.49.1",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@snazzah/davey": "^0.1.11",
+    "discord.js": "^14.26.4",
+    "libsodium-wrappers": "^0.8.4",
+    "opusscript": "^0.1.1",
+    "prism-media": "^1.3.5",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.14",
+    "typescript": "^6.0.3"
+  }
+}
