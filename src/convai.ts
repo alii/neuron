@@ -10,6 +10,7 @@ import {
 import { WebSocketConnection } from '@elevenlabs/client';
 import type { IncomingSocketEvent } from '@elevenlabs/client';
 import { PassThrough } from 'stream';
+import { opus } from 'prism-media';
 import { push as pushEvent } from './event-buffer.ts';
 import { getSession } from './voice.ts';
 
@@ -126,7 +127,6 @@ export async function startConvAI(
 	// Hook into the raw WebSocket for debug logging
 	const rawSocket = (wsConn as any).socket;
 	if (rawSocket) {
-		const origClose = rawSocket.onclose;
 		rawSocket.addEventListener('close', (e: any) => {
 			console.error(`ConvAI: RAW WebSocket close event - code=${e.code} reason="${e.reason}" wasClean=${e.wasClean}`);
 			pushEvent({
@@ -295,8 +295,7 @@ function startListeningToUsers(session: ConvAISession, voiceConn: VoiceConnectio
 		});
 
 		// Opus -> PCM 48kHz stereo -> PCM 16kHz mono -> base64 -> ElevenLabs
-		const prism = require('prism-media');
-		const decoder = new prism.opus.Decoder({
+		const decoder = new opus.Decoder({
 			rate: 48000,
 			channels: 2,
 			frameSize: 960,

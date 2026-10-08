@@ -141,7 +141,6 @@ export function registerWaitTools(server: McpServer): void {
                 const extra = drain().filter((e) =>
                   matchesFilter(e, channelId, guildId, eventTypes, includeBotMessages)
                 );
-                const all = [...collected, ...extra];
                 // dedupe by a simple check (events in collected are also in buffer)
                 const seen = new Set(collected.map((e) => `${e.type}:${e.timestamp}:${(e as any).messageId ?? (e as any).threadId ?? ""}`));
                 const deduped = [

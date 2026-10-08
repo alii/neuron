@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { drain, type DiscordEvent } from "./event-buffer.ts";
+import { drain } from "./event-buffer.ts";
 
 export const embedFieldSchema = z.object({
   name: z.string().max(256),

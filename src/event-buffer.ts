@@ -105,7 +105,7 @@ export function startBuffering(client: Client): void {
     });
   });
 
-  client.on(Events.MessageReactionAdd, (reaction: any, user: any, _details: any) => {
+  client.on(Events.MessageReactionAdd, (reaction: any, user: any) => {
     push({
       type: "reaction_add",
       timestamp: new Date().toISOString(),

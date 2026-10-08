@@ -52,7 +52,7 @@ export function setupNotifications(client: Client, mcpServer: McpServer): void {
     });
   });
 
-  client.on(Events.MessageReactionAdd, (reaction, user, _details) => {
+  client.on(Events.MessageReactionAdd, (reaction, user) => {
     send("messageReactionAdd", {
       channelId: reaction.message.channelId,
       messageId: reaction.message.id,
