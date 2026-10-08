@@ -11,13 +11,15 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 export function setupNotifications(client: Client, mcpServer: McpServer): void {
   const send = (event: string, data: Record<string, unknown>) => {
-    mcpServer.sendLoggingMessage({
-      level: "info",
-      logger: "discord-events",
-      data: JSON.stringify({ event, timestamp: new Date().toISOString(), ...data }),
-    }).catch(() => {
-      // silently drop if MCP client disconnected
-    });
+    mcpServer
+      .sendLoggingMessage({
+        level: "info",
+        logger: "discord-events",
+        data: JSON.stringify({ event, timestamp: new Date().toISOString(), ...data }),
+      })
+      .catch(() => {
+        // silently drop if MCP client disconnected
+      });
   };
 
   client.on(Events.MessageCreate, (message: Message) => {
@@ -33,16 +35,19 @@ export function setupNotifications(client: Client, mcpServer: McpServer): void {
     });
   });
 
-  client.on(Events.MessageUpdate, (_old: Message | PartialMessage, newMsg: Message | PartialMessage) => {
-    if (!newMsg.author || newMsg.author.bot) return;
-    send("messageUpdate", {
-      channelId: newMsg.channelId,
-      guildId: newMsg.guildId,
-      messageId: newMsg.id,
-      author: { id: newMsg.author.id, username: newMsg.author.username },
-      content: (newMsg.content ?? "").slice(0, 500),
-    });
-  });
+  client.on(
+    Events.MessageUpdate,
+    (_old: Message | PartialMessage, newMsg: Message | PartialMessage) => {
+      if (!newMsg.author || newMsg.author.bot) return;
+      send("messageUpdate", {
+        channelId: newMsg.channelId,
+        guildId: newMsg.guildId,
+        messageId: newMsg.id,
+        author: { id: newMsg.author.id, username: newMsg.author.username },
+        content: (newMsg.content ?? "").slice(0, 500),
+      });
+    }
+  );
 
   client.on(Events.MessageDelete, (message: Message | PartialMessage) => {
     send("messageDelete", {

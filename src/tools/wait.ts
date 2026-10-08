@@ -74,11 +74,15 @@ export function registerWaitTools(server: McpServer): void {
           .min(1)
           .max(86400)
           .optional()
-          .describe("How long to wait for new events if buffer is empty (1-86400, i.e. up to 24h; omit to wait indefinitely)"),
+          .describe(
+            "How long to wait for new events if buffer is empty (1-86400, i.e. up to 24h; omit to wait indefinitely)"
+          ),
         includeBotMessages: z
           .boolean()
           .default(true)
-          .describe("Include messages from bots (default true). Set to false to filter out bot messages."),
+          .describe(
+            "Include messages from bots (default true). Set to false to filter out bot messages."
+          ),
       },
       annotations: {
         readOnlyHint: true,
@@ -142,7 +146,12 @@ export function registerWaitTools(server: McpServer): void {
                   matchesFilter(e, channelId, guildId, eventTypes, includeBotMessages)
                 );
                 // dedupe by a simple check (events in collected are also in buffer)
-                const seen = new Set(collected.map((e) => `${e.type}:${e.timestamp}:${(e as any).messageId ?? (e as any).threadId ?? ""}`));
+                const seen = new Set(
+                  collected.map(
+                    (e) =>
+                      `${e.type}:${e.timestamp}:${(e as any).messageId ?? (e as any).threadId ?? ""}`
+                  )
+                );
                 const deduped = [
                   ...collected,
                   ...extra.filter((e) => {

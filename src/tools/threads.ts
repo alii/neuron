@@ -18,11 +18,7 @@ export function registerThreadTools(server: McpServer): void {
           .string()
           .optional()
           .describe("Message ID to start the thread from (omit for standalone thread)"),
-        type: z
-          .number()
-          .int()
-          .optional()
-          .describe("Thread type: 11=public (default), 12=private"),
+        type: z.number().int().optional().describe("Thread type: 11=public (default), 12=private"),
         autoArchiveDuration: z
           .number()
           .int()

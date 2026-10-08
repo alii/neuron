@@ -50,8 +50,7 @@ export function registerWebhookTools(server: McpServer): void {
     "discord_send_webhook_message",
     {
       title: "Send Webhook Message",
-      description:
-        "Send a message via a webhook. Allows custom username and avatar per message.",
+      description: "Send a message via a webhook. Allows custom username and avatar per message.",
       inputSchema: {
         webhookId: z.string().describe("Webhook ID"),
         webhookToken: z.string().describe("Webhook token"),

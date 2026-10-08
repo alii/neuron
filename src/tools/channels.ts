@@ -24,8 +24,7 @@ export function registerChannelTools(server: McpServer): void {
     "discord_get_channels",
     {
       title: "Get Channels",
-      description:
-        "List all channels in a guild, grouped by category.",
+      description: "List all channels in a guild, grouped by category.",
       inputSchema: {
         guildId: z.string().describe("Guild ID to list channels for"),
       },
@@ -114,7 +113,9 @@ export function registerChannelTools(server: McpServer): void {
           .number()
           .int()
           .default(0)
-          .describe("Channel type: 0=text, 2=voice, 4=category, 5=announcement, 13=stage, 15=forum"),
+          .describe(
+            "Channel type: 0=text, 2=voice, 4=category, 5=announcement, 13=stage, 15=forum"
+          ),
         parentId: z.string().optional().describe("Category channel ID to put this channel under"),
         topic: z.string().max(1024).optional().describe("Channel topic (text channels only)"),
       },
@@ -174,7 +175,8 @@ export function registerChannelTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
-        if (!channel || !("edit" in channel)) return formatError("Channel not found or cannot be edited");
+        if (!channel || !("edit" in channel))
+          return formatError("Channel not found or cannot be edited");
 
         const options: Record<string, unknown> = {};
         if (name !== undefined) options.name = name;
@@ -212,7 +214,8 @@ export function registerChannelTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
-        if (!channel || !("delete" in channel)) return formatError("Channel not found or cannot be deleted");
+        if (!channel || !("delete" in channel))
+          return formatError("Channel not found or cannot be deleted");
         await (channel as any).delete();
         return successResponse({ success: true, deletedChannelId: channelId });
       } catch (error) {

@@ -9,16 +9,12 @@ export function registerForumTools(server: McpServer): void {
     "discord_create_forum_post",
     {
       title: "Create Forum Post",
-      description:
-        "Create a new post (thread with starter message) in a forum channel.",
+      description: "Create a new post (thread with starter message) in a forum channel.",
       inputSchema: {
         channelId: z.string().describe("Forum channel ID"),
         title: z.string().max(100).describe("Post title (thread name)"),
         content: z.string().max(2000).describe("Initial message content"),
-        tags: z
-          .array(z.string())
-          .optional()
-          .describe("Array of tag IDs to apply to the post"),
+        tags: z.array(z.string()).optional().describe("Array of tag IDs to apply to the post"),
       },
       annotations: {
         readOnlyHint: false,

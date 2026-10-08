@@ -13,15 +13,8 @@ export function registerAvatarTools(server: McpServer): void {
         "Set the bot's own avatar image. Provide either a local image file path (filepath) " +
         "or an image URL (imageUrl).",
       inputSchema: {
-        filepath: z
-          .string()
-          .optional()
-          .describe("Local image file path to use as the new avatar"),
-        imageUrl: z
-          .string()
-          .url()
-          .optional()
-          .describe("URL of the image to use as the new avatar"),
+        filepath: z.string().optional().describe("Local image file path to use as the new avatar"),
+        imageUrl: z.string().url().optional().describe("URL of the image to use as the new avatar"),
       },
       annotations: {
         readOnlyHint: false,

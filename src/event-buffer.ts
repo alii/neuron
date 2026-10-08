@@ -76,22 +76,25 @@ export function startBuffering(client: Client): void {
     });
   });
 
-  client.on(Events.MessageUpdate, (_old: Message | PartialMessage, newMsg: Message | PartialMessage) => {
-    if (!newMsg.author) return;
-    push({
-      type: "message_update",
-      timestamp: new Date().toISOString(),
-      channelId: newMsg.channelId,
-      guildId: newMsg.guildId,
-      messageId: newMsg.id,
-      author: {
-        id: newMsg.author.id,
-        username: newMsg.author.username,
-        bot: newMsg.author.bot,
-      },
-      content: newMsg.content ?? "",
-    });
-  });
+  client.on(
+    Events.MessageUpdate,
+    (_old: Message | PartialMessage, newMsg: Message | PartialMessage) => {
+      if (!newMsg.author) return;
+      push({
+        type: "message_update",
+        timestamp: new Date().toISOString(),
+        channelId: newMsg.channelId,
+        guildId: newMsg.guildId,
+        messageId: newMsg.id,
+        author: {
+          id: newMsg.author.id,
+          username: newMsg.author.username,
+          bot: newMsg.author.bot,
+        },
+        content: newMsg.content ?? "",
+      });
+    }
+  );
 
   client.on(Events.MessageDelete, (message: Message | PartialMessage) => {
     push({

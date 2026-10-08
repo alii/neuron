@@ -30,13 +30,13 @@ Built with [Bun](https://bun.sh), [discord.js](https://discord.js.org), and the 
    # then fill in DISCORD_BOT_TOKEN (required) and the optional keys
    ```
 
-   | Variable | Required | Purpose |
-   | --- | --- | --- |
-   | `DISCORD_BOT_TOKEN` | yes | Bot token for the Discord API |
-   | `ELEVENLABS_API_KEY` | for voice | TTS and the conversational voice agent |
-   | `ELEVENLABS_VOICE_ID` | no | Voice to speak with (has a default) |
-   | `OPENAI_API_KEY` | for images | `discord_generate_image` |
-   | `IMAGE_OUTPUT_DIR` | no | Where to save generated images |
+   | Variable              | Required   | Purpose                                |
+   | --------------------- | ---------- | -------------------------------------- |
+   | `DISCORD_BOT_TOKEN`   | yes        | Bot token for the Discord API          |
+   | `ELEVENLABS_API_KEY`  | for voice  | TTS and the conversational voice agent |
+   | `ELEVENLABS_VOICE_ID` | no         | Voice to speak with (has a default)    |
+   | `OPENAI_API_KEY`      | for images | `discord_generate_image`               |
+   | `IMAGE_OUTPUT_DIR`    | no         | Where to save generated images         |
 
 ## Usage
 

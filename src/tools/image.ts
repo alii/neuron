@@ -157,9 +157,7 @@ async function generateImage(params: GenerateParams): Promise<Buffer> {
     throw new Error(`OpenAI API ${res.status}: ${await safeText(res)}`);
   }
 
-  throw lastError instanceof Error
-    ? lastError
-    : new Error("Image generation failed after retries");
+  throw lastError instanceof Error ? lastError : new Error("Image generation failed after retries");
 }
 
 export function registerImageTools(server: McpServer): void {
@@ -181,20 +179,16 @@ export function registerImageTools(server: McpServer): void {
         "(optionally as a reply); otherwise it is saved to disk and the file path is returned. " +
         "Note: image generation can take up to ~2 minutes for complex prompts.",
       inputSchema: {
-        prompt: z.string().min(1).describe("Text description of the image to generate or the edit to apply"),
+        prompt: z
+          .string()
+          .min(1)
+          .describe("Text description of the image to generate or the edit to apply"),
         sourceUserId: z
           .string()
           .optional()
           .describe("Discord user whose avatar is used as the input image to edit"),
-        sourceImageUrl: z
-          .string()
-          .url()
-          .optional()
-          .describe("URL of an input image to edit"),
-        sourceFilepath: z
-          .string()
-          .optional()
-          .describe("Local file path of an input image to edit"),
+        sourceImageUrl: z.string().url().optional().describe("URL of an input image to edit"),
+        sourceFilepath: z.string().optional().describe("Local file path of an input image to edit"),
         sourceUserIds: z
           .array(z.string())
           .optional()

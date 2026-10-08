@@ -9,8 +9,7 @@ export function registerInviteTools(server: McpServer): void {
     "discord_create_invite",
     {
       title: "Create Invite",
-      description:
-        "Create an invite link for a channel. Returns the invite URL.",
+      description: "Create an invite link for a channel. Returns the invite URL.",
       inputSchema: {
         channelId: z.string().describe("Channel ID to create the invite for"),
         maxAge: z
@@ -19,12 +18,7 @@ export function registerInviteTools(server: McpServer): void {
           .min(0)
           .default(86400)
           .describe("Max age in seconds (0 = never expires, default 86400 = 24h)"),
-        maxUses: z
-          .number()
-          .int()
-          .min(0)
-          .default(0)
-          .describe("Max number of uses (0 = unlimited)"),
+        maxUses: z.number().int().min(0).default(0).describe("Max number of uses (0 = unlimited)"),
       },
       annotations: {
         readOnlyHint: false,

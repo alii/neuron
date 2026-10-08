@@ -27,8 +27,7 @@ export function registerMessageTools(server: McpServer): void {
     "discord_send_message",
     {
       title: "Send Message",
-      description:
-        "Send a message to a Discord channel. Supports markdown, embeds, and replies.",
+      description: "Send a message to a Discord channel. Supports markdown, embeds, and replies.",
       inputSchema: {
         channelId: z.string().describe("Discord channel ID to send to"),
         content: z.string().max(2000).describe("Message content (markdown supported)"),
@@ -46,7 +45,8 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
 
         const options: Record<string, unknown> = { content };
         if (embeds) options.embeds = embeds;
@@ -64,8 +64,7 @@ export function registerMessageTools(server: McpServer): void {
     "discord_edit_message",
     {
       title: "Edit Message",
-      description:
-        "Edit a message sent by the bot. Can update content and/or embeds.",
+      description: "Edit a message sent by the bot. Can update content and/or embeds.",
       inputSchema: {
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID to edit"),
@@ -83,7 +82,8 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
 
         const message = await channel.messages.fetch(messageId);
         const options: Record<string, unknown> = {};
@@ -102,7 +102,8 @@ export function registerMessageTools(server: McpServer): void {
     "discord_delete_message",
     {
       title: "Delete Message",
-      description: "Delete a message from a channel. Requires MANAGE_MESSAGES permission to delete others' messages.",
+      description:
+        "Delete a message from a channel. Requires MANAGE_MESSAGES permission to delete others' messages.",
       inputSchema: {
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID to delete"),
@@ -118,7 +119,8 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
         const message = await channel.messages.fetch(messageId);
         await message.delete();
         return successResponse({ success: true, deletedMessageId: messageId });
@@ -136,7 +138,13 @@ export function registerMessageTools(server: McpServer): void {
         "Fetch messages from a channel. Returns messages in reverse chronological order.",
       inputSchema: {
         channelId: z.string().describe("Channel ID to fetch messages from"),
-        limit: z.number().int().min(1).max(100).default(50).describe("Number of messages (1-100, default 50)"),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .default(50)
+          .describe("Number of messages (1-100, default 50)"),
         before: z.string().optional().describe("Fetch messages before this message ID"),
         after: z.string().optional().describe("Fetch messages after this message ID"),
       },
@@ -151,7 +159,8 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
 
         const options: Record<string, unknown> = { limit };
         if (before) options.before = before;
@@ -185,7 +194,8 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
         const message = await channel.messages.fetch(messageId);
         return successResponse(serializeMessage(message));
       } catch (error) {
@@ -214,7 +224,8 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
         const message = await channel.messages.fetch(messageId);
         await message.pin();
         return successResponse({ success: true, pinnedMessageId: messageId });
@@ -244,7 +255,8 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
         const message = await channel.messages.fetch(messageId);
         await message.unpin();
         return successResponse({ success: true, unpinnedMessageId: messageId });
@@ -273,7 +285,8 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
         const pinned = await channel.messages.fetchPinned();
         return successResponse(pinned.map(serializeMessage));
       } catch (error) {
@@ -290,7 +303,12 @@ export function registerMessageTools(server: McpServer): void {
         "Delete multiple recent messages from a channel at once (2-100 messages). Messages must be less than 14 days old.",
       inputSchema: {
         channelId: z.string().describe("Channel ID to bulk delete from"),
-        count: z.number().int().min(2).max(100).describe("Number of recent messages to delete (2-100)"),
+        count: z
+          .number()
+          .int()
+          .min(2)
+          .max(100)
+          .describe("Number of recent messages to delete (2-100)"),
       },
       annotations: {
         readOnlyHint: false,
@@ -303,8 +321,10 @@ export function registerMessageTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
-        if (!("bulkDelete" in channel)) return formatError("This channel type does not support bulk delete");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
+        if (!("bulkDelete" in channel))
+          return formatError("This channel type does not support bulk delete");
 
         const deleted = await (channel as any).bulkDelete(count, true);
         return successResponse({ deletedCount: deleted.size });
@@ -313,5 +333,4 @@ export function registerMessageTools(server: McpServer): void {
       }
     }
   );
-
 }

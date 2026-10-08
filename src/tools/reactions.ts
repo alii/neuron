@@ -27,7 +27,8 @@ export function registerReactionTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
         const message = await channel.messages.fetch(messageId);
         await message.react(emoji);
         return successResponse({ success: true });
@@ -47,7 +48,10 @@ export function registerReactionTools(server: McpServer): void {
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID"),
         emoji: z.string().describe("Emoji to remove"),
-        userId: z.string().optional().describe("User ID whose reaction to remove (omit for bot's own)"),
+        userId: z
+          .string()
+          .optional()
+          .describe("User ID whose reaction to remove (omit for bot's own)"),
       },
       annotations: {
         readOnlyHint: false,
@@ -60,7 +64,8 @@ export function registerReactionTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
         const message = await channel.messages.fetch(messageId);
         const reaction = message.reactions.cache.find(
           (r) => r.emoji.name === emoji || r.emoji.id === emoji
@@ -82,8 +87,7 @@ export function registerReactionTools(server: McpServer): void {
     "discord_get_reactions",
     {
       title: "Get Reactions",
-      description:
-        "Get the list of users who reacted with a specific emoji on a message.",
+      description: "Get the list of users who reacted with a specific emoji on a message.",
       inputSchema: {
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID"),
@@ -100,7 +104,8 @@ export function registerReactionTools(server: McpServer): void {
       try {
         const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
-        if (!channel?.isTextBased()) return formatError("Channel not found or is not a text channel");
+        if (!channel?.isTextBased())
+          return formatError("Channel not found or is not a text channel");
         const message = await channel.messages.fetch(messageId);
         const reaction = message.reactions.cache.find(
           (r) => r.emoji.name === emoji || r.emoji.id === emoji

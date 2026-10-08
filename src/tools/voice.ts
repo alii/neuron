@@ -31,8 +31,7 @@ export function registerVoiceTools(server: McpServer): void {
         const channel = await client.channels.fetch(channelId);
         if (
           !channel ||
-          (channel.type !== ChannelType.GuildVoice &&
-            channel.type !== ChannelType.GuildStageVoice)
+          (channel.type !== ChannelType.GuildVoice && channel.type !== ChannelType.GuildStageVoice)
         ) {
           return formatError("Channel not found or is not a voice channel");
         }
@@ -162,8 +161,7 @@ export function registerVoiceTools(server: McpServer): void {
         const channel = await client.channels.fetch(channelId);
         if (
           !channel ||
-          (channel.type !== ChannelType.GuildVoice &&
-            channel.type !== ChannelType.GuildStageVoice)
+          (channel.type !== ChannelType.GuildVoice && channel.type !== ChannelType.GuildStageVoice)
         ) {
           return formatError("Channel not found or is not a voice channel");
         }
@@ -201,7 +199,10 @@ export function registerVoiceTools(server: McpServer): void {
         guildId: z.string().describe("Guild ID where the bot is in voice"),
         agentId: z.string().describe("ElevenLabs Conversational AI agent ID"),
         prompt: z.string().optional().describe("Override the agent's system prompt"),
-        firstMessage: z.string().optional().describe("Override the agent's first message (spoken when session starts)"),
+        firstMessage: z
+          .string()
+          .optional()
+          .describe("Override the agent's first message (spoken when session starts)"),
         language: z.string().optional().describe("Language code (e.g. 'en' for English)"),
       },
       annotations: {
@@ -261,8 +262,7 @@ export function registerVoiceTools(server: McpServer): void {
     "discord_get_voice_agent_status",
     {
       title: "Get Voice Agent Status",
-      description:
-        "Get the status of the real-time conversational AI agent in a guild.",
+      description: "Get the status of the real-time conversational AI agent in a guild.",
       inputSchema: {
         guildId: z.string().describe("Guild ID"),
       },

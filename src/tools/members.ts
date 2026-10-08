@@ -80,11 +80,16 @@ export function registerMemberTools(server: McpServer): void {
     "discord_get_members",
     {
       title: "Get Members",
-      description:
-        "Search or list members of a guild. Use query to search by username/nickname.",
+      description: "Search or list members of a guild. Use query to search by username/nickname.",
       inputSchema: {
         guildId: z.string().describe("Guild ID"),
-        limit: z.number().int().min(1).max(1000).default(100).describe("Max members to return (default 100)"),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(1000)
+          .default(100)
+          .describe("Max members to return (default 100)"),
         query: z.string().optional().describe("Search string to filter by username/nickname"),
       },
       annotations: {
@@ -123,8 +128,7 @@ export function registerMemberTools(server: McpServer): void {
     "discord_ban_member",
     {
       title: "Ban Member",
-      description:
-        "Ban a member from a guild. Optionally delete their recent messages.",
+      description: "Ban a member from a guild. Optionally delete their recent messages.",
       inputSchema: {
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID to ban"),
@@ -221,9 +225,7 @@ export function registerMemberTools(server: McpServer): void {
         return successResponse({
           success: true,
           userId,
-          timeoutUntil: durationMs
-            ? new Date(Date.now() + durationMs).toISOString()
-            : null,
+          timeoutUntil: durationMs ? new Date(Date.now() + durationMs).toISOString() : null,
         });
       } catch (error) {
         return formatError(error);

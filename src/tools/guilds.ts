@@ -39,8 +39,7 @@ export function registerGuildTools(server: McpServer): void {
     "discord_get_guild",
     {
       title: "Get Guild",
-      description:
-        "Get detailed information about a specific Discord server (guild) by its ID.",
+      description: "Get detailed information about a specific Discord server (guild) by its ID.",
       inputSchema: {
         guildId: z.string().describe("The Discord guild/server ID"),
       },
