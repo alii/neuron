@@ -1,7 +1,7 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import type { ToolContext } from "./context.ts";
-import type { User, TextBasedChannel } from "discord.js";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import type { ToolContext } from './context.ts';
+import type { User, TextBasedChannel } from 'discord.js';
 
 const describeUser = (user: User) => ({
   id: user.id,
@@ -14,15 +14,15 @@ export function registerReactionTools(
   { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
-    "discord_add_reaction",
+    'discord_add_reaction',
     {
-      title: "Add Reaction",
+      title: 'Add Reaction',
       description:
         "Add a reaction emoji to a message. Use Unicode emoji (e.g. '👍' or 'thumbsup') or a custom emoji ID.",
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID containing the message"),
-        messageId: z.string().describe("Message ID to react to"),
-        emoji: z.string().describe("Emoji to react with (Unicode emoji or custom emoji ID)"),
+        channelId: z.string().describe('Channel ID containing the message'),
+        messageId: z.string().describe('Message ID to react to'),
+        emoji: z.string().describe('Emoji to react with (Unicode emoji or custom emoji ID)'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -35,7 +35,7 @@ export function registerReactionTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
         const message = await channel.messages.fetch(messageId);
         await message.react(emoji);
         return successResponse({ success: true });
@@ -46,15 +46,15 @@ export function registerReactionTools(
   );
 
   server.registerTool(
-    "discord_remove_reaction",
+    'discord_remove_reaction',
     {
-      title: "Remove Reaction",
+      title: 'Remove Reaction',
       description:
         "Remove a reaction from a message. If userId is provided, removes that user's reaction (requires MANAGE_MESSAGES). Otherwise removes the bot's own reaction.",
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID containing the message"),
-        messageId: z.string().describe("Message ID"),
-        emoji: z.string().describe("Emoji to remove"),
+        channelId: z.string().describe('Channel ID containing the message'),
+        messageId: z.string().describe('Message ID'),
+        emoji: z.string().describe('Emoji to remove'),
         userId: z
           .string()
           .optional()
@@ -71,12 +71,12 @@ export function registerReactionTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
         const message = await channel.messages.fetch(messageId);
         const reaction = message.reactions.cache.find(
           (r) => r.emoji.name === emoji || r.emoji.id === emoji
         );
-        if (!reaction) return formatError("Reaction not found on this message");
+        if (!reaction) return formatError('Reaction not found on this message');
         if (userId) {
           await reaction.users.remove(userId);
         } else {
@@ -90,14 +90,14 @@ export function registerReactionTools(
   );
 
   server.registerTool(
-    "discord_get_reactions",
+    'discord_get_reactions',
     {
-      title: "Get Reactions",
-      description: "Get the list of users who reacted with a specific emoji on a message.",
+      title: 'Get Reactions',
+      description: 'Get the list of users who reacted with a specific emoji on a message.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID containing the message"),
-        messageId: z.string().describe("Message ID"),
-        emoji: z.string().describe("Emoji to look up"),
+        channelId: z.string().describe('Channel ID containing the message'),
+        messageId: z.string().describe('Message ID'),
+        emoji: z.string().describe('Emoji to look up'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -110,12 +110,12 @@ export function registerReactionTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
         const message = await channel.messages.fetch(messageId);
         const reaction = message.reactions.cache.find(
           (r) => r.emoji.name === emoji || r.emoji.id === emoji
         );
-        if (!reaction) return formatError("Reaction not found on this message");
+        if (!reaction) return formatError('Reaction not found on this message');
         const users = await reaction.users.fetch();
         return successResponse(users.map(describeUser));
       } catch (error) {

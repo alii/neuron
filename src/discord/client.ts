@@ -1,4 +1,4 @@
-import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
+import { Client, Events, GatewayIntentBits, Partials } from 'discord.js';
 
 export function createClient(): Client {
   return new Client({
@@ -42,8 +42,8 @@ export async function connectDiscord({
 
   const stopped = Promise.withResolvers<never>();
   const onStop = () => stopped.reject(signal.reason);
-  signal.addEventListener("abort", onStop, { once: true });
-  stack.defer(() => signal.removeEventListener("abort", onStop));
+  signal.addEventListener('abort', onStop, { once: true });
+  stack.defer(() => signal.removeEventListener('abort', onStop));
 
   const ready = Promise.withResolvers<void>();
   client.once(Events.ClientReady, () => ready.resolve());

@@ -1,5 +1,5 @@
-import { createCell } from "../state/cell.ts";
-import { withoutItem } from "../state/immutable.ts";
+import { createCell } from '../state/cell.ts';
+import { withoutItem } from '../state/immutable.ts';
 
 export interface DiscordEvent {
   readonly type: string;
@@ -9,7 +9,7 @@ export interface DiscordEvent {
   readonly [key: string]: unknown;
 }
 
-type WaitLimit = { readonly kind: "forever" } | { readonly kind: "timeout"; readonly ms: number };
+type WaitLimit = { readonly kind: 'forever' } | { readonly kind: 'timeout'; readonly ms: number };
 
 interface WaitOptions {
   readonly matches: (event: DiscordEvent) => boolean;
@@ -52,7 +52,7 @@ export function createEventBuffer(): EventBuffer {
     return events;
   }
 
-  function take(matches: WaitOptions["matches"]): readonly DiscordEvent[] {
+  function take(matches: WaitOptions['matches']): readonly DiscordEvent[] {
     const events = buffer.get();
     buffer.update(() => events.filter((event) => !matches(event)));
     return events.filter(matches);
@@ -101,10 +101,10 @@ export function createEventBuffer(): EventBuffer {
       restore(collected.get());
       finish([], true);
     };
-    stop.addEventListener("abort", onStop, { once: true });
-    stack.defer(() => stop.removeEventListener("abort", onStop));
+    stop.addEventListener('abort', onStop, { once: true });
+    stack.defer(() => stop.removeEventListener('abort', onStop));
 
-    if (limit.kind === "timeout") {
+    if (limit.kind === 'timeout') {
       after(limit.ms, () => (collected.get().length === 0 ? finish([], true) : finishBatch()));
     }
 

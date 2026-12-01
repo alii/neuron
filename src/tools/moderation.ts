@@ -1,7 +1,7 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import { type GuildAuditLogsEntry, type GuildBan, AuditLogEvent } from "discord.js";
-import type { ToolContext } from "./context.ts";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import { type GuildAuditLogsEntry, type GuildBan, AuditLogEvent } from 'discord.js';
+import type { ToolContext } from './context.ts';
 
 const auditLogEvents = Object.keys(AuditLogEvent).filter((key) => Number.isNaN(Number(key)));
 
@@ -28,13 +28,13 @@ export function registerModerationTools(
   { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
-    "discord_get_bans",
+    'discord_get_bans',
     {
-      title: "Get Bans",
-      description: "List banned users in a guild.",
+      title: 'Get Bans',
+      description: 'List banned users in a guild.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        limit: z.number().int().min(1).max(1000).default(100).describe("Max bans to return"),
+        guildId: z.string().describe('Guild ID'),
+        limit: z.number().int().min(1).max(1000).default(100).describe('Max bans to return'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -55,14 +55,14 @@ export function registerModerationTools(
   );
 
   server.registerTool(
-    "discord_unban_member",
+    'discord_unban_member',
     {
-      title: "Unban Member",
+      title: 'Unban Member',
       description: "Lift a user's ban.",
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        userId: z.string().describe("User ID"),
-        reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
+        guildId: z.string().describe('Guild ID'),
+        userId: z.string().describe('User ID'),
+        reason: z.string().max(512).optional().describe('Reason shown in the audit log'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -83,21 +83,21 @@ export function registerModerationTools(
   );
 
   server.registerTool(
-    "discord_edit_member",
+    'discord_edit_member',
     {
-      title: "Edit Member",
+      title: 'Edit Member',
       description:
         "Change a member's nickname, or move them between voice channels. Only the fields you pass are changed.",
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        userId: z.string().describe("User ID"),
-        nickname: z.string().max(32).nullable().optional().describe("New nickname (null to reset)"),
+        guildId: z.string().describe('Guild ID'),
+        userId: z.string().describe('User ID'),
+        nickname: z.string().max(32).nullable().optional().describe('New nickname (null to reset)'),
         voiceChannelId: z
           .string()
           .nullable()
           .optional()
-          .describe("Voice channel to move them to (null to disconnect them)"),
-        reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
+          .describe('Voice channel to move them to (null to disconnect them)'),
+        reason: z.string().max(512).optional().describe('Reason shown in the audit log'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -109,7 +109,7 @@ export function registerModerationTools(
     async ({ guildId, userId, nickname, voiceChannelId, reason }) => {
       try {
         if (nickname === undefined && voiceChannelId === undefined)
-          return formatError("Give a nickname or a voiceChannelId to change");
+          return formatError('Give a nickname or a voiceChannelId to change');
         const guild = await client.guilds.fetch(guildId);
         const options = {
           ...(nickname !== undefined && { nick: nickname }),
@@ -125,23 +125,23 @@ export function registerModerationTools(
   );
 
   server.registerTool(
-    "discord_get_audit_log",
+    'discord_get_audit_log',
     {
-      title: "Get Audit Log",
+      title: 'Get Audit Log',
       description:
-        "See who did what in a guild, newest first. Needs the View Audit Log permission.",
+        'See who did what in a guild, newest first. Needs the View Audit Log permission.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        userId: z.string().optional().describe("Only actions by this user"),
+        guildId: z.string().describe('Guild ID'),
+        userId: z.string().optional().describe('Only actions by this user'),
         action: z
           .string()
           .refine(isAuditLogEvent, {
-            message: `Must be one of: ${auditLogEvents.join(", ")}`,
+            message: `Must be one of: ${auditLogEvents.join(', ')}`,
           })
           .optional()
-          .describe("Only this kind of action, like MemberBanAdd, ChannelDelete or MessageDelete"),
-        limit: z.number().int().min(1).max(100).default(50).describe("Max entries to return"),
-        before: z.string().optional().describe("Only entries older than this entry ID"),
+          .describe('Only this kind of action, like MemberBanAdd, ChannelDelete or MessageDelete'),
+        limit: z.number().int().min(1).max(100).default(50).describe('Max entries to return'),
+        before: z.string().optional().describe('Only entries older than this entry ID'),
       }),
       annotations: {
         readOnlyHint: true,

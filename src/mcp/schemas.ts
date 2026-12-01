@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 const embedFieldSchema = z.object({
   name: z.string().max(256),
@@ -10,8 +10,8 @@ export const embedSchema = z.object({
   title: z.string().max(256).optional(),
   description: z.string().max(4096).optional(),
   url: z.string().url().optional(),
-  color: z.number().int().optional().describe("Decimal color value (e.g. 0xFF0000 for red)"),
-  timestamp: z.string().optional().describe("ISO8601 timestamp"),
+  color: z.number().int().optional().describe('Decimal color value (e.g. 0xFF0000 for red)'),
+  timestamp: z.string().optional().describe('ISO8601 timestamp'),
   footer: z
     .object({
       text: z.string().max(2048),

@@ -1,7 +1,7 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import { type GuildMember, ChannelType, type VoiceBasedChannel } from "discord.js";
-import type { ToolContext } from "./context.ts";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import { type GuildMember, ChannelType, type VoiceBasedChannel } from 'discord.js';
+import type { ToolContext } from './context.ts';
 
 const describeVoiceMember = (member: GuildMember) => ({
   id: member.id,
@@ -20,14 +20,14 @@ export function registerVoiceTools(
   { client, successResponse, formatError, voice, agents }: ToolContext
 ): void {
   server.registerTool(
-    "discord_join_voice",
+    'discord_join_voice',
     {
-      title: "Join Voice Channel",
+      title: 'Join Voice Channel',
       description:
-        "Join a voice channel. The bot will connect and be ready to speak. " +
-        "If already in a voice channel in this guild, it will move to the new one.",
+        'Join a voice channel. The bot will connect and be ready to speak. ' +
+        'If already in a voice channel in this guild, it will move to the new one.',
       inputSchema: z.object({
-        channelId: z.string().describe("Voice channel ID to join"),
+        channelId: z.string().describe('Voice channel ID to join'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -43,7 +43,7 @@ export function registerVoiceTools(
           !channel ||
           (channel.type !== ChannelType.GuildVoice && channel.type !== ChannelType.GuildStageVoice)
         ) {
-          return formatError("Channel not found or is not a voice channel");
+          return formatError('Channel not found or is not a voice channel');
         }
         const voiceChannel = channel as VoiceBasedChannel;
         const guild = voiceChannel.guild;
@@ -61,12 +61,12 @@ export function registerVoiceTools(
   );
 
   server.registerTool(
-    "discord_leave_voice",
+    'discord_leave_voice',
     {
-      title: "Leave Voice Channel",
-      description: "Leave the voice channel in a guild.",
+      title: 'Leave Voice Channel',
+      description: 'Leave the voice channel in a guild.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID to leave voice in"),
+        guildId: z.string().describe('Guild ID to leave voice in'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -78,7 +78,7 @@ export function registerVoiceTools(
     async ({ guildId }) => {
       try {
         const left = voice.leave(guildId);
-        if (!left) return formatError("Bot is not in a voice channel in this guild");
+        if (!left) return formatError('Bot is not in a voice channel in this guild');
         return successResponse({ success: true });
       } catch (error) {
         return formatError(error);
@@ -87,16 +87,16 @@ export function registerVoiceTools(
   );
 
   server.registerTool(
-    "discord_speak",
+    'discord_speak',
     {
-      title: "Speak in Voice Channel",
+      title: 'Speak in Voice Channel',
       description:
-        "Make the bot speak text in the voice channel using ElevenLabs TTS. " +
-        "If the bot is already speaking, the text is queued and will be spoken next. " +
-        "The bot must have already joined a voice channel via discord_join_voice.",
+        'Make the bot speak text in the voice channel using ElevenLabs TTS. ' +
+        'If the bot is already speaking, the text is queued and will be spoken next. ' +
+        'The bot must have already joined a voice channel via discord_join_voice.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID where the bot is in voice"),
-        text: z.string().max(5000).describe("Text to speak"),
+        guildId: z.string().describe('Guild ID where the bot is in voice'),
+        text: z.string().max(5000).describe('Text to speak'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -122,13 +122,13 @@ export function registerVoiceTools(
   );
 
   server.registerTool(
-    "discord_get_voice_status",
+    'discord_get_voice_status',
     {
-      title: "Get Voice Status",
+      title: 'Get Voice Status',
       description:
         "Get the bot's current voice status in a guild -- which channel it's in, whether it's speaking, and the speech queue length.",
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
+        guildId: z.string().describe('Guild ID'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -151,12 +151,12 @@ export function registerVoiceTools(
   );
 
   server.registerTool(
-    "discord_get_voice_members",
+    'discord_get_voice_members',
     {
-      title: "Get Voice Members",
-      description: "List all members currently in a voice channel.",
+      title: 'Get Voice Members',
+      description: 'List all members currently in a voice channel.',
       inputSchema: z.object({
-        channelId: z.string().describe("Voice channel ID"),
+        channelId: z.string().describe('Voice channel ID'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -172,7 +172,7 @@ export function registerVoiceTools(
           !channel ||
           (channel.type !== ChannelType.GuildVoice && channel.type !== ChannelType.GuildStageVoice)
         ) {
-          return formatError("Channel not found or is not a voice channel");
+          return formatError('Channel not found or is not a voice channel');
         }
         const voiceChannel = channel as VoiceBasedChannel;
         const members = voiceChannel.members.map(describeVoiceMember);
@@ -184,19 +184,19 @@ export function registerVoiceTools(
   );
 
   server.registerTool(
-    "discord_start_voice_agent",
+    'discord_start_voice_agent',
     {
-      title: "Start Voice Agent",
+      title: 'Start Voice Agent',
       description:
-        "Start a real-time conversational AI agent in the voice channel. " +
-        "The bot will listen to users speaking, transcribe their speech, " +
-        "process it through an ElevenLabs Conversational AI agent (which uses an LLM), " +
-        "and speak responses back in real-time. The bot must already be in a voice channel. " +
-        "Requires an ElevenLabs agent ID (create one at elevenlabs.io/conversational-ai). " +
-        "User transcripts and agent responses are pushed as events (voice_user_transcript, voice_agent_response).",
+        'Start a real-time conversational AI agent in the voice channel. ' +
+        'The bot will listen to users speaking, transcribe their speech, ' +
+        'process it through an ElevenLabs Conversational AI agent (which uses an LLM), ' +
+        'and speak responses back in real-time. The bot must already be in a voice channel. ' +
+        'Requires an ElevenLabs agent ID (create one at elevenlabs.io/conversational-ai). ' +
+        'User transcripts and agent responses are pushed as events (voice_user_transcript, voice_agent_response).',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID where the bot is in voice"),
-        agentId: z.string().describe("ElevenLabs Conversational AI agent ID"),
+        guildId: z.string().describe('Guild ID where the bot is in voice'),
+        agentId: z.string().describe('ElevenLabs Conversational AI agent ID'),
         prompt: z.string().optional().describe("Override the agent's system prompt"),
         firstMessage: z
           .string()
@@ -221,7 +221,7 @@ export function registerVoiceTools(
         return successResponse({
           success: true,
           conversationId: result.conversationId,
-          message: "Voice agent started. The bot is now listening and will respond in real-time.",
+          message: 'Voice agent started. The bot is now listening and will respond in real-time.',
         });
       } catch (error) {
         return formatError(error);
@@ -230,14 +230,14 @@ export function registerVoiceTools(
   );
 
   server.registerTool(
-    "discord_stop_voice_agent",
+    'discord_stop_voice_agent',
     {
-      title: "Stop Voice Agent",
+      title: 'Stop Voice Agent',
       description:
-        "Stop the real-time conversational AI agent in the voice channel. " +
-        "The bot will stop listening and responding. It remains in the voice channel.",
+        'Stop the real-time conversational AI agent in the voice channel. ' +
+        'The bot will stop listening and responding. It remains in the voice channel.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
+        guildId: z.string().describe('Guild ID'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -249,8 +249,8 @@ export function registerVoiceTools(
     async ({ guildId }) => {
       try {
         const stopped = agents.stop(guildId);
-        if (!stopped) return formatError("No voice agent is running in this guild");
-        return successResponse({ success: true, message: "Voice agent stopped." });
+        if (!stopped) return formatError('No voice agent is running in this guild');
+        return successResponse({ success: true, message: 'Voice agent stopped.' });
       } catch (error) {
         return formatError(error);
       }
@@ -258,12 +258,12 @@ export function registerVoiceTools(
   );
 
   server.registerTool(
-    "discord_get_voice_agent_status",
+    'discord_get_voice_agent_status',
     {
-      title: "Get Voice Agent Status",
-      description: "Get the status of the real-time conversational AI agent in a guild.",
+      title: 'Get Voice Agent Status',
+      description: 'Get the status of the real-time conversational AI agent in a guild.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
+        guildId: z.string().describe('Guild ID'),
       }),
       annotations: {
         readOnlyHint: true,

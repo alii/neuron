@@ -1,7 +1,7 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import type { ToolContext } from "./context.ts";
-import type { Invite, TextChannel } from "discord.js";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import type { ToolContext } from './context.ts';
+import type { Invite, TextChannel } from 'discord.js';
 
 const describeInvite = (invite: Invite) => ({
   code: invite.code,
@@ -19,19 +19,19 @@ export function registerInviteTools(
   { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
-    "discord_create_invite",
+    'discord_create_invite',
     {
-      title: "Create Invite",
-      description: "Create an invite link for a channel. Returns the invite URL.",
+      title: 'Create Invite',
+      description: 'Create an invite link for a channel. Returns the invite URL.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID to create the invite for"),
+        channelId: z.string().describe('Channel ID to create the invite for'),
         maxAge: z
           .number()
           .int()
           .min(0)
           .default(86400)
-          .describe("Max age in seconds (0 = never expires, default 86400 = 24h)"),
-        maxUses: z.number().int().min(0).default(0).describe("Max number of uses (0 = unlimited)"),
+          .describe('Max age in seconds (0 = never expires, default 86400 = 24h)'),
+        maxUses: z.number().int().min(0).default(0).describe('Max number of uses (0 = unlimited)'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -43,7 +43,7 @@ export function registerInviteTools(
     async ({ channelId, maxAge, maxUses }) => {
       try {
         const channel = (await client.channels.fetch(channelId)) as TextChannel;
-        if (!channel) return formatError("Channel not found");
+        if (!channel) return formatError('Channel not found');
         const invite = await channel.createInvite({ maxAge, maxUses });
         return successResponse({
           code: invite.code,
@@ -59,12 +59,12 @@ export function registerInviteTools(
   );
 
   server.registerTool(
-    "discord_get_invites",
+    'discord_get_invites',
     {
-      title: "Get Invites",
-      description: "List all active invites for a guild.",
+      title: 'Get Invites',
+      description: 'List all active invites for a guild.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID to list invites for"),
+        guildId: z.string().describe('Guild ID to list invites for'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -85,12 +85,12 @@ export function registerInviteTools(
   );
 
   server.registerTool(
-    "discord_delete_invite",
+    'discord_delete_invite',
     {
-      title: "Delete Invite",
-      description: "Delete/revoke an invite by its code.",
+      title: 'Delete Invite',
+      description: 'Delete/revoke an invite by its code.',
       inputSchema: z.object({
-        code: z.string().describe("The invite code to delete"),
+        code: z.string().describe('The invite code to delete'),
       }),
       annotations: {
         readOnlyHint: false,

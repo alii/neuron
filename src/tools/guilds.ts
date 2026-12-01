@@ -1,7 +1,7 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import type { Guild } from "discord.js";
-import type { ToolContext } from "./context.ts";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import type { Guild } from 'discord.js';
+import type { ToolContext } from './context.ts';
 
 const describeGuild = (guild: Guild) => ({
   id: guild.id,
@@ -16,11 +16,11 @@ export function registerGuildTools(
   { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
-    "discord_get_guilds",
+    'discord_get_guilds',
     {
-      title: "Get Guilds",
+      title: 'Get Guilds',
       description:
-        "List all Discord servers (guilds) the bot is a member of. Returns id, name, member count, and icon for each guild.",
+        'List all Discord servers (guilds) the bot is a member of. Returns id, name, member count, and icon for each guild.',
       inputSchema: z.object({}),
       annotations: {
         readOnlyHint: true,
@@ -40,12 +40,12 @@ export function registerGuildTools(
   );
 
   server.registerTool(
-    "discord_get_guild",
+    'discord_get_guild',
     {
-      title: "Get Guild",
-      description: "Get detailed information about a specific Discord server (guild) by its ID.",
+      title: 'Get Guild',
+      description: 'Get detailed information about a specific Discord server (guild) by its ID.',
       inputSchema: z.object({
-        guildId: z.string().describe("The Discord guild/server ID"),
+        guildId: z.string().describe('The Discord guild/server ID'),
       }),
       annotations: {
         readOnlyHint: true,

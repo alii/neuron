@@ -3,10 +3,10 @@ import {
   createAudioPlayer,
   createAudioResource,
   StreamType,
-} from "@discordjs/voice";
-import { PassThrough } from "node:stream";
-import { createCell } from "../state/cell.ts";
-import type { VoiceSession } from "./sessions.ts";
+} from '@discordjs/voice';
+import { PassThrough } from 'node:stream';
+import { createCell } from '../state/cell.ts';
+import type { VoiceSession } from './sessions.ts';
 
 interface Playback extends Disposable {
   /** Play 48kHz stereo PCM, after whatever is playing already. */
@@ -21,7 +21,7 @@ const stopped = () => null;
 export function createPlayback({
   connection,
   player: ttsPlayer,
-}: Pick<VoiceSession, "connection" | "player">): Playback {
+}: Pick<VoiceSession, 'connection' | 'player'>): Playback {
   const playing = createCell<{ readonly input: PassThrough; readonly stop: () => void } | null>(
     null
   );
@@ -38,8 +38,8 @@ export function createPlayback({
       connection.subscribe(ttsPlayer);
     };
 
-    player.on("error", (error) => {
-      console.error("ConvAI playback error:", error);
+    player.on('error', (error) => {
+      console.error('ConvAI playback error:', error);
       end();
     });
     player.on(AudioPlayerStatus.Idle, end);
@@ -47,7 +47,7 @@ export function createPlayback({
     connection.subscribe(player);
     player.play(createAudioResource(input, { inputType: StreamType.Raw }));
     playing.update(() => ({ input, stop: end }));
-    console.error("ConvAI: playback stream started");
+    console.error('ConvAI: playback stream started');
     return input;
   }
 

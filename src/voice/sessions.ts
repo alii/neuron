@@ -7,12 +7,12 @@ import {
   VoiceConnectionStatus,
   type AudioPlayer,
   type VoiceConnection,
-} from "@discordjs/voice";
-import type { Guild, VoiceBasedChannel } from "discord.js";
-import type { Config } from "../config.ts";
-import { createCell, type Cell } from "../state/cell.ts";
-import { withEntry, withoutItem, withoutKey } from "../state/immutable.ts";
-import { createSpeaker } from "./speech.ts";
+} from '@discordjs/voice';
+import type { Guild, VoiceBasedChannel } from 'discord.js';
+import type { Config } from '../config.ts';
+import { createCell, type Cell } from '../state/cell.ts';
+import { withEntry, withoutItem, withoutKey } from '../state/immutable.ts';
+import { createSpeaker } from './speech.ts';
 
 interface SessionState {
   readonly queue: readonly string[];
@@ -45,7 +45,7 @@ const logStateChange = (before: VoiceConnectionState, after: VoiceConnectionStat
   console.error(`Voice connection: ${before.status} -> ${after.status}`);
 };
 
-const logConnectionError = (error: Error): void => console.error("Voice connection error:", error);
+const logConnectionError = (error: Error): void => console.error('Voice connection error:', error);
 
 async function connect(guild: Guild, channel: VoiceBasedChannel): Promise<VoiceConnection> {
   const connection = joinVoiceChannel({
@@ -55,8 +55,8 @@ async function connect(guild: Guild, channel: VoiceBasedChannel): Promise<VoiceC
     selfDeaf: false,
     selfMute: false,
   });
-  connection.on("stateChange", logStateChange);
-  connection.on("error", logConnectionError);
+  connection.on('stateChange', logStateChange);
+  connection.on('error', logConnectionError);
 
   try {
     await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
@@ -65,7 +65,7 @@ async function connect(guild: Guild, channel: VoiceBasedChannel): Promise<VoiceC
     destroy(connection);
     throw new Error(
       `Failed to join voice channel: ${error instanceof Error ? error.message : error}. ` +
-        "Check that the bot has Connect and Speak permissions in this channel.",
+        'Check that the bot has Connect and Speak permissions in this channel.',
       { cause: error }
     );
   }
@@ -82,7 +82,7 @@ const withEmptyQueue = (now: SessionState): SessionState => ({ ...now, queue: []
 
 const runCleanup = (cleanup: () => void): void => cleanup();
 
-const logPlayerError = (error: Error): void => console.error("Audio player error:", error);
+const logPlayerError = (error: Error): void => console.error('Audio player error:', error);
 
 export function createVoiceSessions(config: Config): VoiceSessions {
   const sessions = createCell<ReadonlyMap<string, VoiceSession>>(new Map());
@@ -100,7 +100,7 @@ export function createVoiceSessions(config: Config): VoiceSessions {
     try {
       await speakNow(session, text);
     } catch (error) {
-      console.error("TTS playback error:", error);
+      console.error('TTS playback error:', error);
       session.state.update(notSpeaking);
       void processQueue(session);
     }
@@ -133,7 +133,7 @@ export function createVoiceSessions(config: Config): VoiceSessions {
 
     const player = createAudioPlayer();
     connection.subscribe(player);
-    player.on("error", logPlayerError);
+    player.on('error', logPlayerError);
 
     const state = createCell<SessionState>({ queue: [], speaking: false, cleanups: [] });
     const session: VoiceSession = {
@@ -164,7 +164,7 @@ export function createVoiceSessions(config: Config): VoiceSessions {
     leave,
     speak(guildId, text) {
       const session = sessions.get().get(guildId);
-      if (!session) throw new Error("Bot is not in a voice channel in this guild");
+      if (!session) throw new Error('Bot is not in a voice channel in this guild');
       const position = session.state.update((now) => ({ ...now, queue: [...now.queue, text] }))
         .queue.length;
       void processQueue(session);
@@ -181,7 +181,7 @@ export function createVoiceSessions(config: Config): VoiceSessions {
       };
     },
     [Symbol.dispose]() {
-      closing.abort(new Error("Voice is closed"));
+      closing.abort(new Error('Voice is closed'));
       for (const guildId of sessions.get().keys()) leave(guildId);
     },
   };

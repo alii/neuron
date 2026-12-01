@@ -1,9 +1,9 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import { type Webhook, WebhookClient, type TextChannel } from "discord.js";
-import { compact } from "../state/immutable.ts";
-import type { ToolContext } from "./context.ts";
-import { embedSchema } from "../mcp/schemas.ts";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import { type Webhook, WebhookClient, type TextChannel } from 'discord.js';
+import { compact } from '../state/immutable.ts';
+import type { ToolContext } from './context.ts';
+import { embedSchema } from '../mcp/schemas.ts';
 
 const describeWebhook = (webhook: Webhook) => ({
   id: webhook.id,
@@ -17,14 +17,14 @@ export function registerWebhookTools(
   { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
-    "discord_create_webhook",
+    'discord_create_webhook',
     {
-      title: "Create Webhook",
-      description: "Create a webhook for a channel. Returns the webhook ID, token, and URL.",
+      title: 'Create Webhook',
+      description: 'Create a webhook for a channel. Returns the webhook ID, token, and URL.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID to create the webhook in"),
-        name: z.string().max(80).describe("Webhook name"),
-        avatar: z.string().url().optional().describe("Avatar URL for the webhook"),
+        channelId: z.string().describe('Channel ID to create the webhook in'),
+        name: z.string().max(80).describe('Webhook name'),
+        avatar: z.string().url().optional().describe('Avatar URL for the webhook'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -36,8 +36,8 @@ export function registerWebhookTools(
     async ({ channelId, name, avatar }) => {
       try {
         const channel = (await client.channels.fetch(channelId)) as TextChannel;
-        if (!channel || !("createWebhook" in channel))
-          return formatError("Channel not found or does not support webhooks");
+        if (!channel || !('createWebhook' in channel))
+          return formatError('Channel not found or does not support webhooks');
 
         const options = compact({ name, avatar: avatar || undefined });
 
@@ -56,17 +56,17 @@ export function registerWebhookTools(
   );
 
   server.registerTool(
-    "discord_send_webhook_message",
+    'discord_send_webhook_message',
     {
-      title: "Send Webhook Message",
-      description: "Send a message via a webhook. Allows custom username and avatar per message.",
+      title: 'Send Webhook Message',
+      description: 'Send a message via a webhook. Allows custom username and avatar per message.',
       inputSchema: z.object({
-        webhookId: z.string().describe("Webhook ID"),
-        webhookToken: z.string().describe("Webhook token"),
-        content: z.string().max(2000).describe("Message content"),
-        username: z.string().optional().describe("Override display username"),
-        avatarURL: z.string().url().optional().describe("Override display avatar URL"),
-        embeds: z.array(embedSchema).optional().describe("Optional embeds"),
+        webhookId: z.string().describe('Webhook ID'),
+        webhookToken: z.string().describe('Webhook token'),
+        content: z.string().max(2000).describe('Message content'),
+        username: z.string().optional().describe('Override display username'),
+        avatarURL: z.string().url().optional().describe('Override display avatar URL'),
+        embeds: z.array(embedSchema).optional().describe('Optional embeds'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -95,12 +95,12 @@ export function registerWebhookTools(
   );
 
   server.registerTool(
-    "discord_delete_webhook",
+    'discord_delete_webhook',
     {
-      title: "Delete Webhook",
-      description: "Delete a webhook by its ID.",
+      title: 'Delete Webhook',
+      description: 'Delete a webhook by its ID.',
       inputSchema: z.object({
-        webhookId: z.string().describe("Webhook ID to delete"),
+        webhookId: z.string().describe('Webhook ID to delete'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -121,11 +121,11 @@ export function registerWebhookTools(
   );
 
   server.registerTool(
-    "discord_get_webhooks",
+    'discord_get_webhooks',
     {
-      title: "Get Webhooks",
+      title: 'Get Webhooks',
       description: "List a channel's webhooks. Tokens are left out.",
-      inputSchema: z.object({ channelId: z.string().describe("Channel ID") }),
+      inputSchema: z.object({ channelId: z.string().describe('Channel ID') }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -136,8 +136,8 @@ export function registerWebhookTools(
     async ({ channelId }) => {
       try {
         const channel = await client.channels.fetch(channelId);
-        if (!channel || !("fetchWebhooks" in channel))
-          return formatError("Channel not found or does not support webhooks");
+        if (!channel || !('fetchWebhooks' in channel))
+          return formatError('Channel not found or does not support webhooks');
         const webhooks = await channel.fetchWebhooks();
         return successResponse(webhooks.map(describeWebhook));
       } catch (error) {

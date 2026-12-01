@@ -1,20 +1,20 @@
-import type { WebSocketConnection } from "@elevenlabs/client";
-import { required, type Config } from "../config.ts";
-import { createCell } from "../state/cell.ts";
-import { withEntry, withoutKey } from "../state/immutable.ts";
-import type { EventBuffer } from "../events/buffer.ts";
-import { handleAgentEvent, type AgentEventHandlers } from "./agent-events.ts";
+import type { WebSocketConnection } from '@elevenlabs/client';
+import { required, type Config } from '../config.ts';
+import { createCell } from '../state/cell.ts';
+import { withEntry, withoutKey } from '../state/immutable.ts';
+import type { EventBuffer } from '../events/buffer.ts';
+import { handleAgentEvent, type AgentEventHandlers } from './agent-events.ts';
 import {
   describeDisconnect,
   formatOf,
   onMessages,
   type AgentOverrides,
   type ConnectToAgent,
-} from "./elevenlabs.ts";
-import { listenToUsers } from "./listening.ts";
-import { createPlayback } from "./playback.ts";
-import { generateSilence, upsampleToDiscord } from "./resample.ts";
-import type { VoiceSession, VoiceSessions } from "./sessions.ts";
+} from './elevenlabs.ts';
+import { listenToUsers } from './listening.ts';
+import { createPlayback } from './playback.ts';
+import { generateSilence, upsampleToDiscord } from './resample.ts';
+import type { VoiceSession, VoiceSessions } from './sessions.ts';
 
 interface Agent {
   readonly stop: () => void;
@@ -33,13 +33,13 @@ export interface VoiceAgents extends Disposable {
     overrides: AgentOverrides
   ) => Promise<{ conversationId: string }>;
   readonly stop: (guildId: string) => boolean;
-  readonly status: (guildId: string) => ReturnType<Agent["status"]> | null;
+  readonly status: (guildId: string) => ReturnType<Agent['status']> | null;
 }
 
 interface VoiceAgentsOptions {
   readonly config: Config;
-  readonly voice: Pick<VoiceSessions, "get">;
-  readonly events: Pick<EventBuffer, "push">;
+  readonly voice: Pick<VoiceSessions, 'get'>;
+  readonly events: Pick<EventBuffer, 'push'>;
   readonly connectToAgent: ConnectToAgent;
 }
 
@@ -51,7 +51,7 @@ function runAgent(
   agentId: string,
   connection: WebSocketConnection,
   session: VoiceSession,
-  report: AgentEventHandlers["report"],
+  report: AgentEventHandlers['report'],
   onStopped: () => void
 ): Agent {
   const stack = new DisposableStack();
@@ -63,7 +63,7 @@ function runAgent(
     try {
       connection.sendMessage(message as any);
     } catch (error) {
-      console.error("ConvAI: could not send:", error);
+      console.error('ConvAI: could not send:', error);
     }
   };
 
@@ -87,9 +87,9 @@ function runAgent(
 
   connection.onDisconnect((details) => {
     const info = describeDisconnect(details);
-    console.error("ConvAI: disconnected:", JSON.stringify(info));
+    console.error('ConvAI: disconnected:', JSON.stringify(info));
     stop();
-    report("voice_agent_disconnected", info);
+    report('voice_agent_disconnected', info);
   });
 
   onMessages(connection, (event) => {
@@ -104,7 +104,7 @@ function runAgent(
         interruptedAt.update(() => eventId);
         playback.interrupt();
       },
-      onPing: (event_id) => send({ type: "pong", event_id }),
+      onPing: (event_id) => send({ type: 'pong', event_id }),
       onEnd: stop,
       report,
     });
@@ -144,22 +144,22 @@ export function createVoiceAgents({
     async start(guildId, agentId, overrides) {
       const session = voice.get(guildId);
       if (!session) {
-        throw new Error("Bot must be in a voice channel first. Use discord_join_voice.");
+        throw new Error('Bot must be in a voice channel first. Use discord_join_voice.');
       }
-      const apiKey = required(config.elevenLabsApiKey, "ELEVENLABS_API_KEY");
+      const apiKey = required(config.elevenLabsApiKey, 'ELEVENLABS_API_KEY');
       stop(guildId);
 
       const connection = await connectToAgent(agentId, apiKey, overrides);
       // We may have left, or moved, while we were connecting.
       if (voice.get(guildId) !== session) {
         connection.close();
-        throw new Error("The bot left the voice channel before the agent was ready.");
+        throw new Error('The bot left the voice channel before the agent was ready.');
       }
       stop(guildId);
 
-      const report: AgentEventHandlers["report"] = (type, data) =>
+      const report: AgentEventHandlers['report'] = (type, data) =>
         events.push({ type, timestamp: new Date().toISOString(), guildId, ...data });
-      report("voice_agent_connected", {
+      report('voice_agent_connected', {
         conversationId: connection.conversationId,
         inputFormat: formatOf(connection.inputFormat),
         outputFormat: formatOf(connection.outputFormat),

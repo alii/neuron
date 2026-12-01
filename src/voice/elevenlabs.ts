@@ -1,4 +1,4 @@
-import { WebSocketConnection, type IncomingSocketEvent } from "@elevenlabs/client";
+import { WebSocketConnection, type IncomingSocketEvent } from '@elevenlabs/client';
 
 export interface AgentOverrides {
   readonly prompt?: string;
@@ -7,9 +7,9 @@ export interface AgentOverrides {
 }
 
 async function getSignedUrl(agentId: string, apiKey: string): Promise<string> {
-  const url = new URL("https://api.elevenlabs.io/v1/convai/conversation/get-signed-url");
-  url.searchParams.set("agent_id", agentId);
-  const res = await fetch(url, { headers: { "xi-api-key": apiKey } });
+  const url = new URL('https://api.elevenlabs.io/v1/convai/conversation/get-signed-url');
+  url.searchParams.set('agent_id', agentId);
+  const res = await fetch(url, { headers: { 'xi-api-key': apiKey } });
   if (!res.ok) throw new Error(`Failed to get signed URL (${res.status}): ${await res.text()}`);
   const data = (await res.json()) as { signed_url: string };
   return data.signed_url;
@@ -27,7 +27,7 @@ export async function connectToAgent(
   const signedUrl = await getSignedUrl(agentId, apiKey);
   const connection = await WebSocketConnection.create({
     signedUrl,
-    connectionType: "websocket" as const,
+    connectionType: 'websocket' as const,
     overrides: {
       agent: {
         prompt: overrides.prompt ? { prompt: overrides.prompt } : undefined,
@@ -49,7 +49,7 @@ export function onMessages(
     try {
       handle(event);
     } catch (error) {
-      console.error("ConvAI: error handling event:", error);
+      console.error('ConvAI: error handling event:', error);
     }
   };
   connection.onMessage(safely);

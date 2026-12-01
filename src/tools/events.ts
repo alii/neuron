@@ -1,13 +1,13 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
 import {
   type GuildScheduledEvent,
   GuildScheduledEventEntityType,
   GuildScheduledEventPrivacyLevel,
   GuildScheduledEventStatus,
-} from "discord.js";
-import { compact } from "../state/immutable.ts";
-import type { ToolContext } from "./context.ts";
+} from 'discord.js';
+import { compact } from '../state/immutable.ts';
+import type { ToolContext } from './context.ts';
 
 const describeEvent = (event: GuildScheduledEvent) => ({
   id: event.id,
@@ -28,31 +28,31 @@ export function registerEventTools(
   { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
-    "discord_create_event",
+    'discord_create_event',
     {
-      title: "Create Scheduled Event",
+      title: 'Create Scheduled Event',
       description:
-        "Create a scheduled event in a guild. entityType: 1=stage, 2=voice, 3=external. For voice/stage provide channelId, for external provide location.",
+        'Create a scheduled event in a guild. entityType: 1=stage, 2=voice, 3=external. For voice/stage provide channelId, for external provide location.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        name: z.string().max(100).describe("Event name"),
-        startTime: z.string().describe("ISO8601 start time"),
-        endTime: z.string().optional().describe("ISO8601 end time (required for external events)"),
+        guildId: z.string().describe('Guild ID'),
+        name: z.string().max(100).describe('Event name'),
+        startTime: z.string().describe('ISO8601 start time'),
+        endTime: z.string().optional().describe('ISO8601 end time (required for external events)'),
         entityType: z
           .number()
           .int()
           .min(1)
           .max(3)
-          .describe("Entity type: 1=stage, 2=voice, 3=external"),
+          .describe('Entity type: 1=stage, 2=voice, 3=external'),
         channelId: z
           .string()
           .optional()
-          .describe("Voice/stage channel ID (required for type 1 or 2)"),
+          .describe('Voice/stage channel ID (required for type 1 or 2)'),
         location: z
           .string()
           .optional()
-          .describe("Location string (required for type 3 = external)"),
-        description: z.string().max(1000).optional().describe("Event description"),
+          .describe('Location string (required for type 3 = external)'),
+        description: z.string().max(1000).optional().describe('Event description'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -91,12 +91,12 @@ export function registerEventTools(
   );
 
   server.registerTool(
-    "discord_get_events",
+    'discord_get_events',
     {
-      title: "Get Scheduled Events",
-      description: "List all scheduled events in a guild.",
+      title: 'Get Scheduled Events',
+      description: 'List all scheduled events in a guild.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
+        guildId: z.string().describe('Guild ID'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -117,13 +117,13 @@ export function registerEventTools(
   );
 
   server.registerTool(
-    "discord_delete_event",
+    'discord_delete_event',
     {
-      title: "Delete Scheduled Event",
-      description: "Delete a scheduled event from a guild.",
+      title: 'Delete Scheduled Event',
+      description: 'Delete a scheduled event from a guild.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        eventId: z.string().describe("Scheduled event ID to delete"),
+        guildId: z.string().describe('Guild ID'),
+        eventId: z.string().describe('Scheduled event ID to delete'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -145,23 +145,23 @@ export function registerEventTools(
   );
 
   server.registerTool(
-    "discord_edit_event",
+    'discord_edit_event',
     {
-      title: "Edit Scheduled Event",
+      title: 'Edit Scheduled Event',
       description:
-        "Edit a scheduled event, or start, end or cancel it. Only the fields you pass are changed.",
+        'Edit a scheduled event, or start, end or cancel it. Only the fields you pass are changed.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        eventId: z.string().describe("Scheduled event ID"),
-        name: z.string().max(100).optional().describe("New name"),
-        description: z.string().max(1000).optional().describe("New description"),
-        startTime: z.string().optional().describe("New ISO8601 start time"),
-        endTime: z.string().optional().describe("New ISO8601 end time"),
-        location: z.string().max(100).optional().describe("New location (external events only)"),
+        guildId: z.string().describe('Guild ID'),
+        eventId: z.string().describe('Scheduled event ID'),
+        name: z.string().max(100).optional().describe('New name'),
+        description: z.string().max(1000).optional().describe('New description'),
+        startTime: z.string().optional().describe('New ISO8601 start time'),
+        endTime: z.string().optional().describe('New ISO8601 end time'),
+        location: z.string().max(100).optional().describe('New location (external events only)'),
         status: z
-          .enum(["active", "completed", "canceled"])
+          .enum(['active', 'completed', 'canceled'])
           .optional()
-          .describe("active starts it, completed ends it, canceled cancels it"),
+          .describe('active starts it, completed ends it, canceled cancels it'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -187,7 +187,7 @@ export function registerEventTools(
           status: status ? statuses[status] : undefined,
         });
         if (Object.keys(options).length === 0)
-          return formatError("Give at least one field to change");
+          return formatError('Give at least one field to change');
         const event = await guild.scheduledEvents.edit(eventId, options as any);
         return successResponse({
           id: event.id,

@@ -1,12 +1,12 @@
-import type { Client } from "discord.js";
-import { required, type Config } from "./config.ts";
-import { connectDiscord } from "./discord/client.ts";
-import { createEventBuffer, type EventBuffer } from "./events/buffer.ts";
-import { bufferEvents } from "./events/listeners.ts";
-import { createTaskStore, type TaskStore } from "./mcp/tasks.ts";
-import { createVoiceAgents, type VoiceAgents } from "./voice/agents.ts";
-import type { ConnectToAgent } from "./voice/elevenlabs.ts";
-import { createVoiceSessions, type VoiceSessions } from "./voice/sessions.ts";
+import type { Client } from 'discord.js';
+import { required, type Config } from './config.ts';
+import { connectDiscord } from './discord/client.ts';
+import { createEventBuffer, type EventBuffer } from './events/buffer.ts';
+import { bufferEvents } from './events/listeners.ts';
+import { createTaskStore, type TaskStore } from './mcp/tasks.ts';
+import { createVoiceAgents, type VoiceAgents } from './voice/agents.ts';
+import type { ConnectToAgent } from './voice/elevenlabs.ts';
+import { createVoiceSessions, type VoiceSessions } from './voice/sessions.ts';
 
 interface CoreOptions {
   readonly config: Config;
@@ -42,7 +42,7 @@ export async function startCore({
 
   const client = stack.adopt(
     await connectDiscord({
-      token: required(config.discordToken, "DISCORD_BOT_TOKEN"),
+      token: required(config.discordToken, 'DISCORD_BOT_TOKEN'),
       signal,
       createClient,
     }),

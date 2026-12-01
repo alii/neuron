@@ -1,12 +1,12 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
 import {
   type AnyThreadChannel,
   ChannelType,
   type TextChannel,
   type ThreadChannel,
-} from "discord.js";
-import type { ToolContext } from "./context.ts";
+} from 'discord.js';
+import type { ToolContext } from './context.ts';
 
 const describeThread = (thread: AnyThreadChannel) => ({
   id: thread.id,
@@ -24,24 +24,24 @@ export function registerThreadTools(
   { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
-    "discord_create_thread",
+    'discord_create_thread',
     {
-      title: "Create Thread",
+      title: 'Create Thread',
       description:
-        "Create a new thread in a channel. If messageId is provided, creates a thread from that message. Otherwise creates a standalone thread.",
+        'Create a new thread in a channel. If messageId is provided, creates a thread from that message. Otherwise creates a standalone thread.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID to create the thread in"),
-        name: z.string().max(100).describe("Thread name"),
+        channelId: z.string().describe('Channel ID to create the thread in'),
+        name: z.string().max(100).describe('Thread name'),
         messageId: z
           .string()
           .optional()
-          .describe("Message ID to start the thread from (omit for standalone thread)"),
-        type: z.number().int().optional().describe("Thread type: 11=public (default), 12=private"),
+          .describe('Message ID to start the thread from (omit for standalone thread)'),
+        type: z.number().int().optional().describe('Thread type: 11=public (default), 12=private'),
         autoArchiveDuration: z
           .number()
           .int()
           .optional()
-          .describe("Auto-archive after minutes of inactivity: 60, 1440, 4320, or 10080"),
+          .describe('Auto-archive after minutes of inactivity: 60, 1440, 4320, or 10080'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -53,14 +53,14 @@ export function registerThreadTools(
     async ({ channelId, name, messageId, type, autoArchiveDuration }) => {
       try {
         const channel = await client.channels.fetch(channelId);
-        if (!channel) return formatError("Channel not found");
+        if (!channel) return formatError('Channel not found');
 
         const start = async (): Promise<ThreadChannel | undefined> => {
-          if (messageId && channel.isTextBased() && "messages" in channel) {
+          if (messageId && channel.isTextBased() && 'messages' in channel) {
             const message = await (channel as TextChannel).messages.fetch(messageId);
             return message.startThread({ name, autoArchiveDuration: autoArchiveDuration as any });
           }
-          if (!("threads" in channel)) return undefined;
+          if (!('threads' in channel)) return undefined;
           return (channel as TextChannel).threads.create({
             name,
             type: (type as any) ?? ChannelType.PublicThread,
@@ -68,7 +68,7 @@ export function registerThreadTools(
           });
         };
         const thread = await start();
-        if (!thread) return formatError("This channel does not support threads");
+        if (!thread) return formatError('This channel does not support threads');
 
         return successResponse({
           threadId: thread.id,
@@ -82,12 +82,12 @@ export function registerThreadTools(
   );
 
   server.registerTool(
-    "discord_delete_thread",
+    'discord_delete_thread',
     {
-      title: "Delete Thread",
-      description: "Delete a thread. This cannot be undone.",
+      title: 'Delete Thread',
+      description: 'Delete a thread. This cannot be undone.',
       inputSchema: z.object({
-        threadId: z.string().describe("Thread ID to delete"),
+        threadId: z.string().describe('Thread ID to delete'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -99,7 +99,7 @@ export function registerThreadTools(
     async ({ threadId }) => {
       try {
         const thread = await client.channels.fetch(threadId);
-        if (!thread?.isThread()) return formatError("Thread not found");
+        if (!thread?.isThread()) return formatError('Thread not found');
         await thread.delete();
         return successResponse({ success: true, deletedThreadId: threadId });
       } catch (error) {
@@ -109,13 +109,13 @@ export function registerThreadTools(
   );
 
   server.registerTool(
-    "discord_archive_thread",
+    'discord_archive_thread',
     {
-      title: "Archive Thread",
-      description: "Archive a thread, optionally locking it.",
+      title: 'Archive Thread',
+      description: 'Archive a thread, optionally locking it.',
       inputSchema: z.object({
-        threadId: z.string().describe("Thread ID to archive"),
-        locked: z.boolean().default(false).describe("Whether to also lock the thread"),
+        threadId: z.string().describe('Thread ID to archive'),
+        locked: z.boolean().default(false).describe('Whether to also lock the thread'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -127,7 +127,7 @@ export function registerThreadTools(
     async ({ threadId, locked }) => {
       try {
         const thread = await client.channels.fetch(threadId);
-        if (!thread?.isThread()) return formatError("Thread not found");
+        if (!thread?.isThread()) return formatError('Thread not found');
         await thread.setArchived(true);
         if (locked) await thread.setLocked(true);
         return successResponse({ success: true, threadId, archived: true, locked });
@@ -138,12 +138,12 @@ export function registerThreadTools(
   );
 
   server.registerTool(
-    "discord_unarchive_thread",
+    'discord_unarchive_thread',
     {
-      title: "Unarchive Thread",
-      description: "Unarchive a thread to reopen it.",
+      title: 'Unarchive Thread',
+      description: 'Unarchive a thread to reopen it.',
       inputSchema: z.object({
-        threadId: z.string().describe("Thread ID to unarchive"),
+        threadId: z.string().describe('Thread ID to unarchive'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -155,7 +155,7 @@ export function registerThreadTools(
     async ({ threadId }) => {
       try {
         const thread = await client.channels.fetch(threadId);
-        if (!thread?.isThread()) return formatError("Thread not found");
+        if (!thread?.isThread()) return formatError('Thread not found');
         await thread.setArchived(false);
         return successResponse({ success: true, threadId, archived: false });
       } catch (error) {
@@ -165,13 +165,13 @@ export function registerThreadTools(
   );
 
   server.registerTool(
-    "discord_add_thread_member",
+    'discord_add_thread_member',
     {
-      title: "Add Thread Member",
-      description: "Add a user to a thread.",
+      title: 'Add Thread Member',
+      description: 'Add a user to a thread.',
       inputSchema: z.object({
-        threadId: z.string().describe("Thread ID"),
-        userId: z.string().describe("User ID to add to the thread"),
+        threadId: z.string().describe('Thread ID'),
+        userId: z.string().describe('User ID to add to the thread'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -183,7 +183,7 @@ export function registerThreadTools(
     async ({ threadId, userId }) => {
       try {
         const thread = await client.channels.fetch(threadId);
-        if (!thread?.isThread()) return formatError("Thread not found");
+        if (!thread?.isThread()) return formatError('Thread not found');
         await thread.members.add(userId);
         return successResponse({ success: true, threadId, addedUserId: userId });
       } catch (error) {
@@ -193,13 +193,13 @@ export function registerThreadTools(
   );
 
   server.registerTool(
-    "discord_remove_thread_member",
+    'discord_remove_thread_member',
     {
-      title: "Remove Thread Member",
-      description: "Remove a user from a thread.",
+      title: 'Remove Thread Member',
+      description: 'Remove a user from a thread.',
       inputSchema: z.object({
-        threadId: z.string().describe("Thread ID"),
-        userId: z.string().describe("User ID to remove from the thread"),
+        threadId: z.string().describe('Thread ID'),
+        userId: z.string().describe('User ID to remove from the thread'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -211,7 +211,7 @@ export function registerThreadTools(
     async ({ threadId, userId }) => {
       try {
         const thread = await client.channels.fetch(threadId);
-        if (!thread?.isThread()) return formatError("Thread not found");
+        if (!thread?.isThread()) return formatError('Thread not found');
         await thread.members.remove(userId);
         return successResponse({ success: true, threadId, removedUserId: userId });
       } catch (error) {
@@ -221,17 +221,17 @@ export function registerThreadTools(
   );
 
   server.registerTool(
-    "discord_get_threads",
+    'discord_get_threads',
     {
-      title: "Get Threads",
+      title: 'Get Threads',
       description:
         "List a channel's active threads, or its archived public ones. Works for forum channels too.",
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID"),
+        channelId: z.string().describe('Channel ID'),
         archived: z
           .boolean()
           .default(false)
-          .describe("List archived threads instead of active ones"),
+          .describe('List archived threads instead of active ones'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -243,8 +243,8 @@ export function registerThreadTools(
     async ({ channelId, archived }) => {
       try {
         const channel = await client.channels.fetch(channelId);
-        if (!channel || !("threads" in channel))
-          return formatError("Channel not found or does not support threads");
+        if (!channel || !('threads' in channel))
+          return formatError('Channel not found or does not support threads');
         const { threads } = archived
           ? await channel.threads.fetchArchived()
           : await channel.threads.fetchActive();

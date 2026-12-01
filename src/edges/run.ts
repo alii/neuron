@@ -1,8 +1,8 @@
-import { fileURLToPath } from "node:url";
-import { loadConfig, readEnv } from "../config.ts";
-import { startCore, type Core } from "../core.ts";
-import { createClient } from "../discord/client.ts";
-import { connectToAgent } from "../voice/elevenlabs.ts";
+import { fileURLToPath } from 'node:url';
+import { loadConfig, readEnv } from '../config.ts';
+import { startCore, type Core } from '../core.ts';
+import { createClient } from '../discord/client.ts';
+import { connectToAgent } from '../voice/elevenlabs.ts';
 
 /** How MCP clients reach the core. To serve them another way, write another one. */
 export interface Edge {
@@ -29,12 +29,12 @@ export async function runEdge(setUp: (setup: EdgeSetup) => Edge): Promise<never>
     stopping.abort(new Error(why));
     stopped.resolve();
   }
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.once(signal, () => stop(signal));
   }
 
   async function serve(): Promise<void> {
-    const env = readEnv(process.env, fileURLToPath(new URL("../../.env", import.meta.url)));
+    const env = readEnv(process.env, fileURLToPath(new URL('../../.env', import.meta.url)));
     // Set the edge up first, so it can complain before we log in.
     const edge = setUp({ stop });
     await using stack = new AsyncDisposableStack();
@@ -46,7 +46,7 @@ export async function runEdge(setUp: (setup: EdgeSetup) => Edge): Promise<never>
     });
     stack.use(core);
     stack.use(edge.open(core));
-    console.error("discord-mcp-server started");
+    console.error('discord-mcp-server started');
     await stopped.promise;
   }
 
@@ -56,7 +56,7 @@ export async function runEdge(setUp: (setup: EdgeSetup) => Edge): Promise<never>
     // Being told to stop while we log in isn't a failure.
     if (!stopping.signal.aborted) {
       console.error(
-        "discord-mcp-server could not start:",
+        'discord-mcp-server could not start:',
         error instanceof Error ? error.message : error
       );
       process.exit(1);

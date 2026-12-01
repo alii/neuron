@@ -1,8 +1,8 @@
-import { McpServer, type McpRequestContext } from "@modelcontextprotocol/server";
-import type { Core } from "../core.ts";
-import { registerAllTools } from "../tools/index.ts";
-import { createResponder } from "./respond.ts";
-import { serveTasks, TASKS_EXTENSION } from "./tasks-extension.ts";
+import { McpServer, type McpRequestContext } from '@modelcontextprotocol/server';
+import type { Core } from '../core.ts';
+import { registerAllTools } from '../tools/index.ts';
+import { createResponder } from './respond.ts';
+import { serveTasks, TASKS_EXTENSION } from './tasks-extension.ts';
 
 export type ReadLocalFile = (path: string) => Promise<Buffer>;
 
@@ -17,9 +17,9 @@ export function createServerFactory({ core, readLocalFile }: ServerOptions) {
   const context = { ...core, ...createResponder(core.events), readLocalFile };
 
   return ({ era }: McpRequestContext): McpServer => {
-    const modern = era === "modern";
+    const modern = era === 'modern';
     const server = new McpServer(
-      { name: "discord-mcp-server", version: "1.0.0" },
+      { name: 'discord-mcp-server', version: '1.0.0' },
       { capabilities: modern ? { extensions: { [TASKS_EXTENSION]: {} } } : {} }
     );
     registerAllTools(server, context);

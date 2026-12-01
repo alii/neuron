@@ -1,12 +1,12 @@
-import type { CallToolResult } from "@modelcontextprotocol/server";
-import { createCell } from "../state/cell.ts";
-import { withEntry, withoutKey } from "../state/immutable.ts";
+import type { CallToolResult } from '@modelcontextprotocol/server';
+import { createCell } from '../state/cell.ts';
+import { withEntry, withoutKey } from '../state/immutable.ts';
 
 type TaskState =
-  | { readonly status: "working" }
-  | { readonly status: "completed"; readonly result: CallToolResult }
-  | { readonly status: "failed"; readonly message: string }
-  | { readonly status: "cancelled" };
+  | { readonly status: 'working' }
+  | { readonly status: 'completed'; readonly result: CallToolResult }
+  | { readonly status: 'failed'; readonly message: string }
+  | { readonly status: 'cancelled' };
 
 export interface Task {
   readonly id: string;
@@ -47,8 +47,8 @@ const SWEEP_EVERY_MS = 60_000;
 
 const noop = () => {};
 
-const isWorking = ([, entry]: readonly [string, Entry]) => entry.task.state.status === "working";
-const isSettled = ([, entry]: readonly [string, Entry]) => entry.task.state.status !== "working";
+const isWorking = ([, entry]: readonly [string, Entry]) => entry.task.state.status === 'working';
+const isSettled = ([, entry]: readonly [string, Entry]) => entry.task.state.status !== 'working';
 /** Whether dropping it loses nothing. */
 const isDone = ([, entry]: readonly [string, Entry]) => entry.forget === noop;
 const isUnread = ([, entry]: readonly [string, Entry]) => entry.forget !== noop;
@@ -86,7 +86,7 @@ export function createTaskStore(now: () => number): TaskStore {
 
   function settle(id: string, state: TaskState): void {
     patch(id, (entry) =>
-      entry.task.state.status === "working"
+      entry.task.state.status === 'working'
         ? { ...entry, task: { ...entry.task, state, updatedAt: new Date(now()).toISOString() } }
         : entry
     );
@@ -100,13 +100,13 @@ export function createTaskStore(now: () => number): TaskStore {
       sweep();
       trim();
       if ([...entries.get()].filter(isWorking).length >= MAX_WORKING) {
-        throw new Error("Too many tasks are already running");
+        throw new Error('Too many tasks are already running');
       }
 
       const id = crypto.randomUUID();
       const controller = new AbortController();
       const at = new Date(now()).toISOString();
-      const task: Task = { id, createdAt: at, updatedAt: at, state: { status: "working" } };
+      const task: Task = { id, createdAt: at, updatedAt: at, state: { status: 'working' } };
 
       const entry: Entry = {
         task,
@@ -119,12 +119,12 @@ export function createTaskStore(now: () => number): TaskStore {
       run(controller.signal).then(
         (value) => {
           if (controller.signal.aborted) return;
-          settle(id, { status: "completed", result: toResult(value) });
+          settle(id, { status: 'completed', result: toResult(value) });
           patch(id, (current) => ({ ...current, forget: () => onUnread(value) }));
         },
         (error: unknown) =>
           settle(id, {
-            status: "failed",
+            status: 'failed',
             message: error instanceof Error ? error.message : String(error),
           })
       );
@@ -133,7 +133,7 @@ export function createTaskStore(now: () => number): TaskStore {
     poll(id) {
       const entry = entries.get().get(id);
       if (!entry) return undefined;
-      const read = entry.task.state.status === "completed";
+      const read = entry.task.state.status === 'completed';
       patch(id, (current) => ({
         ...current,
         lastPolled: now(),
@@ -144,7 +144,7 @@ export function createTaskStore(now: () => number): TaskStore {
     cancel(id) {
       const entry = entries.get().get(id);
       if (!entry) return false;
-      settle(id, { status: "cancelled" });
+      settle(id, { status: 'cancelled' });
       entry.abort();
       return true;
     },

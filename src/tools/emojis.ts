@@ -1,7 +1,7 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import type { GuildEmoji } from "discord.js";
-import type { ToolContext } from "./context.ts";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import type { GuildEmoji } from 'discord.js';
+import type { ToolContext } from './context.ts';
 
 const describeEmoji = (emoji: GuildEmoji) => ({
   id: emoji.id,
@@ -16,11 +16,11 @@ export function registerEmojiTools(
   { client, successResponse, formatError, readLocalFile }: ToolContext
 ): void {
   server.registerTool(
-    "discord_get_emojis",
+    'discord_get_emojis',
     {
-      title: "Get Emojis",
+      title: 'Get Emojis',
       description: "List a guild's custom emojis.",
-      inputSchema: z.object({ guildId: z.string().describe("Guild ID") }),
+      inputSchema: z.object({ guildId: z.string().describe('Guild ID') }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -40,22 +40,22 @@ export function registerEmojiTools(
   );
 
   server.registerTool(
-    "discord_create_emoji",
+    'discord_create_emoji',
     {
-      title: "Create Emoji",
+      title: 'Create Emoji',
       description:
-        "Create a custom emoji from a local image file or an image URL. Images must be 256 KB or smaller.",
+        'Create a custom emoji from a local image file or an image URL. Images must be 256 KB or smaller.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
+        guildId: z.string().describe('Guild ID'),
         name: z
           .string()
           .min(2)
           .max(32)
           .regex(/^\w+$/)
-          .describe("Emoji name (letters, numbers and underscores)"),
-        filepath: z.string().optional().describe("Local image file path"),
-        imageUrl: z.string().url().optional().describe("Image URL"),
-        reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
+          .describe('Emoji name (letters, numbers and underscores)'),
+        filepath: z.string().optional().describe('Local image file path'),
+        imageUrl: z.string().url().optional().describe('Image URL'),
+        reason: z.string().max(512).optional().describe('Reason shown in the audit log'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -66,7 +66,7 @@ export function registerEmojiTools(
     },
     async ({ guildId, name, filepath, imageUrl, reason }) => {
       try {
-        if (!filepath === !imageUrl) return formatError("Give exactly one of filepath or imageUrl");
+        if (!filepath === !imageUrl) return formatError('Give exactly one of filepath or imageUrl');
         const guild = await client.guilds.fetch(guildId);
         const attachment = filepath ? await readLocalFile(filepath) : (imageUrl as string);
         const emoji = await guild.emojis.create({ name, attachment, reason });
@@ -78,15 +78,15 @@ export function registerEmojiTools(
   );
 
   server.registerTool(
-    "discord_edit_emoji",
+    'discord_edit_emoji',
     {
-      title: "Edit Emoji",
-      description: "Rename a custom emoji.",
+      title: 'Edit Emoji',
+      description: 'Rename a custom emoji.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        emojiId: z.string().describe("Emoji ID"),
-        name: z.string().min(2).max(32).regex(/^\w+$/).describe("New name"),
-        reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
+        guildId: z.string().describe('Guild ID'),
+        emojiId: z.string().describe('Emoji ID'),
+        name: z.string().min(2).max(32).regex(/^\w+$/).describe('New name'),
+        reason: z.string().max(512).optional().describe('Reason shown in the audit log'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -107,14 +107,14 @@ export function registerEmojiTools(
   );
 
   server.registerTool(
-    "discord_delete_emoji",
+    'discord_delete_emoji',
     {
-      title: "Delete Emoji",
-      description: "Permanently delete a custom emoji.",
+      title: 'Delete Emoji',
+      description: 'Permanently delete a custom emoji.',
       inputSchema: z.object({
-        guildId: z.string().describe("Guild ID"),
-        emojiId: z.string().describe("Emoji ID"),
-        reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
+        guildId: z.string().describe('Guild ID'),
+        emojiId: z.string().describe('Emoji ID'),
+        reason: z.string().max(512).optional().describe('Reason shown in the audit log'),
       }),
       annotations: {
         readOnlyHint: false,

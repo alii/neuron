@@ -8,7 +8,7 @@ const toBuffer = (samples: Int16Array): Buffer =>
 /** Silence as base64 PCM, mono and 16-bit. */
 export function generateSilence(sampleRate: number, durationMs: number): string {
   const samples = Math.floor((sampleRate * durationMs) / 1000);
-  return Buffer.alloc(samples * BYTES_PER_SAMPLE).toString("base64");
+  return Buffer.alloc(samples * BYTES_PER_SAMPLE).toString('base64');
 }
 
 /**

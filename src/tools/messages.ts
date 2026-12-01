@@ -1,15 +1,15 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
 import {
   type Attachment,
   type Embed,
   ChannelType,
   type Message,
   type MessagePin,
-} from "discord.js";
-import { compact } from "../state/immutable.ts";
-import type { ToolContext } from "./context.ts";
-import { embedSchema } from "../mcp/schemas.ts";
+} from 'discord.js';
+import { compact } from '../state/immutable.ts';
+import type { ToolContext } from './context.ts';
+import { embedSchema } from '../mcp/schemas.ts';
 
 const embedToJSON = (embed: Embed) => embed.toJSON();
 
@@ -41,15 +41,15 @@ export function registerMessageTools(
   { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
-    "discord_send_message",
+    'discord_send_message',
     {
-      title: "Send Message",
-      description: "Send a message to a Discord channel. Supports markdown, embeds, and replies.",
+      title: 'Send Message',
+      description: 'Send a message to a Discord channel. Supports markdown, embeds, and replies.',
       inputSchema: z.object({
-        channelId: z.string().describe("Discord channel ID to send to"),
-        content: z.string().max(2000).describe("Message content (markdown supported)"),
-        embeds: z.array(embedSchema).optional().describe("Optional array of embed objects"),
-        replyToMessageId: z.string().optional().describe("Message ID to reply to"),
+        channelId: z.string().describe('Discord channel ID to send to'),
+        content: z.string().max(2000).describe('Message content (markdown supported)'),
+        embeds: z.array(embedSchema).optional().describe('Optional array of embed objects'),
+        replyToMessageId: z.string().optional().describe('Message ID to reply to'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -62,7 +62,7 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
 
         const options = compact({
           content,
@@ -79,15 +79,15 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_edit_message",
+    'discord_edit_message',
     {
-      title: "Edit Message",
-      description: "Edit a message sent by the bot. Can update content and/or embeds.",
+      title: 'Edit Message',
+      description: 'Edit a message sent by the bot. Can update content and/or embeds.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID containing the message"),
-        messageId: z.string().describe("Message ID to edit"),
-        content: z.string().max(2000).optional().describe("New message content"),
-        embeds: z.array(embedSchema).optional().describe("New embeds (replaces existing)"),
+        channelId: z.string().describe('Channel ID containing the message'),
+        messageId: z.string().describe('Message ID to edit'),
+        content: z.string().max(2000).optional().describe('New message content'),
+        embeds: z.array(embedSchema).optional().describe('New embeds (replaces existing)'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -100,7 +100,7 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
 
         const message = await channel.messages.fetch(messageId);
         const options = compact({ content: content, embeds: embeds });
@@ -114,14 +114,14 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_delete_message",
+    'discord_delete_message',
     {
-      title: "Delete Message",
+      title: 'Delete Message',
       description:
         "Delete a message from a channel. Requires MANAGE_MESSAGES permission to delete others' messages.",
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID containing the message"),
-        messageId: z.string().describe("Message ID to delete"),
+        channelId: z.string().describe('Channel ID containing the message'),
+        messageId: z.string().describe('Message ID to delete'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -134,7 +134,7 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
         const message = await channel.messages.fetch(messageId);
         await message.delete();
         return successResponse({ success: true, deletedMessageId: messageId });
@@ -145,22 +145,22 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_get_messages",
+    'discord_get_messages',
     {
-      title: "Get Messages",
+      title: 'Get Messages',
       description:
-        "Fetch messages from a channel. Returns messages in reverse chronological order.",
+        'Fetch messages from a channel. Returns messages in reverse chronological order.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID to fetch messages from"),
+        channelId: z.string().describe('Channel ID to fetch messages from'),
         limit: z
           .number()
           .int()
           .min(1)
           .max(100)
           .default(50)
-          .describe("Number of messages (1-100, default 50)"),
-        before: z.string().optional().describe("Fetch messages before this message ID"),
-        after: z.string().optional().describe("Fetch messages after this message ID"),
+          .describe('Number of messages (1-100, default 50)'),
+        before: z.string().optional().describe('Fetch messages before this message ID'),
+        after: z.string().optional().describe('Fetch messages after this message ID'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -173,7 +173,7 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
 
         const options = compact({ limit, before: before || undefined, after: after || undefined });
 
@@ -186,13 +186,13 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_get_message",
+    'discord_get_message',
     {
-      title: "Get Message",
-      description: "Fetch a single message by ID with full details.",
+      title: 'Get Message',
+      description: 'Fetch a single message by ID with full details.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID containing the message"),
-        messageId: z.string().describe("Message ID to fetch"),
+        channelId: z.string().describe('Channel ID containing the message'),
+        messageId: z.string().describe('Message ID to fetch'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -205,7 +205,7 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
         const message = await channel.messages.fetch(messageId);
         return successResponse(serializeMessage(message));
       } catch (error) {
@@ -215,13 +215,13 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_pin_message",
+    'discord_pin_message',
     {
-      title: "Pin Message",
-      description: "Pin a message in a channel.",
+      title: 'Pin Message',
+      description: 'Pin a message in a channel.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID containing the message"),
-        messageId: z.string().describe("Message ID to pin"),
+        channelId: z.string().describe('Channel ID containing the message'),
+        messageId: z.string().describe('Message ID to pin'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -234,7 +234,7 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
         const message = await channel.messages.fetch(messageId);
         await message.pin();
         return successResponse({ success: true, pinnedMessageId: messageId });
@@ -245,13 +245,13 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_unpin_message",
+    'discord_unpin_message',
     {
-      title: "Unpin Message",
-      description: "Unpin a message from a channel.",
+      title: 'Unpin Message',
+      description: 'Unpin a message from a channel.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID containing the message"),
-        messageId: z.string().describe("Message ID to unpin"),
+        channelId: z.string().describe('Channel ID containing the message'),
+        messageId: z.string().describe('Message ID to unpin'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -264,7 +264,7 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
         const message = await channel.messages.fetch(messageId);
         await message.unpin();
         return successResponse({ success: true, unpinnedMessageId: messageId });
@@ -275,12 +275,12 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_get_pinned_messages",
+    'discord_get_pinned_messages',
     {
-      title: "Get Pinned Messages",
-      description: "Get all pinned messages in a channel.",
+      title: 'Get Pinned Messages',
+      description: 'Get all pinned messages in a channel.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID to get pinned messages from"),
+        channelId: z.string().describe('Channel ID to get pinned messages from'),
       }),
       annotations: {
         readOnlyHint: true,
@@ -293,7 +293,7 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
+          return formatError('Channel not found or is not a text channel');
         const fetchAll = async (before?: Date): Promise<readonly Message[]> => {
           const page = await channel.messages.fetchPins({ before });
           const messages = page.items.map(messageOf);
@@ -309,19 +309,19 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_bulk_delete_messages",
+    'discord_bulk_delete_messages',
     {
-      title: "Bulk Delete Messages",
+      title: 'Bulk Delete Messages',
       description:
-        "Delete multiple recent messages from a channel at once (2-100 messages). Messages must be less than 14 days old.",
+        'Delete multiple recent messages from a channel at once (2-100 messages). Messages must be less than 14 days old.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID to bulk delete from"),
+        channelId: z.string().describe('Channel ID to bulk delete from'),
         count: z
           .number()
           .int()
           .min(2)
           .max(100)
-          .describe("Number of recent messages to delete (2-100)"),
+          .describe('Number of recent messages to delete (2-100)'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -334,9 +334,9 @@ export function registerMessageTools(
       try {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
-          return formatError("Channel not found or is not a text channel");
-        if (!("bulkDelete" in channel))
-          return formatError("This channel type does not support bulk delete");
+          return formatError('Channel not found or is not a text channel');
+        if (!('bulkDelete' in channel))
+          return formatError('This channel type does not support bulk delete');
 
         const deleted = await (channel as any).bulkDelete(count, true);
         return successResponse({ deletedCount: deleted.size });
@@ -347,15 +347,15 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_send_dm",
+    'discord_send_dm',
     {
-      title: "Send DM",
+      title: 'Send DM',
       description:
         "Send a direct message to a user. It fails if the user doesn't accept DMs from the bot.",
       inputSchema: z.object({
-        userId: z.string().describe("User ID"),
-        content: z.string().min(1).max(2000).describe("Message content (markdown supported)"),
-        embeds: z.array(embedSchema).optional().describe("Optional array of embed objects"),
+        userId: z.string().describe('User ID'),
+        content: z.string().min(1).max(2000).describe('Message content (markdown supported)'),
+        embeds: z.array(embedSchema).optional().describe('Optional array of embed objects'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -376,12 +376,12 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_send_typing",
+    'discord_send_typing',
     {
-      title: "Send Typing",
+      title: 'Send Typing',
       description:
-        "Show the bot as typing in a channel for about 10 seconds, or until it sends a message.",
-      inputSchema: z.object({ channelId: z.string().describe("Channel ID") }),
+        'Show the bot as typing in a channel for about 10 seconds, or until it sends a message.',
+      inputSchema: z.object({ channelId: z.string().describe('Channel ID') }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -403,14 +403,14 @@ export function registerMessageTools(
   );
 
   server.registerTool(
-    "discord_crosspost_message",
+    'discord_crosspost_message',
     {
-      title: "Crosspost Message",
+      title: 'Crosspost Message',
       description:
-        "Publish a message from an announcement channel to every server that follows it.",
+        'Publish a message from an announcement channel to every server that follows it.',
       inputSchema: z.object({
-        channelId: z.string().describe("Channel ID"),
-        messageId: z.string().describe("Message ID"),
+        channelId: z.string().describe('Channel ID'),
+        messageId: z.string().describe('Message ID'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -423,7 +423,7 @@ export function registerMessageTools(
       try {
         const channel = await client.channels.fetch(channelId);
         if (channel?.type !== ChannelType.GuildAnnouncement)
-          return formatError("Channel not found or is not an announcement channel");
+          return formatError('Channel not found or is not an announcement channel');
         await channel.messages.crosspost(messageId);
         return successResponse({ success: true, crosspostedMessageId: messageId });
       } catch (error) {
