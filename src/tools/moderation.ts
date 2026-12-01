@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AuditLogEvent } from "discord.js";
 import type { ToolContext } from "./context.ts";
@@ -14,10 +14,10 @@ export function registerModerationTools(
     {
       title: "Get Bans",
       description: "List banned users in a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         limit: z.number().int().min(1).max(1000).default(100).describe("Max bans to return"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -47,11 +47,11 @@ export function registerModerationTools(
     {
       title: "Unban Member",
       description: "Lift a user's ban.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID"),
         reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -76,7 +76,7 @@ export function registerModerationTools(
       title: "Edit Member",
       description:
         "Change a member's nickname, or move them between voice channels. Only the fields you pass are changed.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID"),
         nickname: z.string().max(32).nullable().optional().describe("New nickname (null to reset)"),
@@ -86,7 +86,7 @@ export function registerModerationTools(
           .optional()
           .describe("Voice channel to move them to (null to disconnect them)"),
         reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -118,7 +118,7 @@ export function registerModerationTools(
       title: "Get Audit Log",
       description:
         "See who did what in a guild, newest first. Needs the View Audit Log permission.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().optional().describe("Only actions by this user"),
         action: z
@@ -130,7 +130,7 @@ export function registerModerationTools(
           .describe("Only this kind of action, like MemberBanAdd, ChannelDelete or MessageDelete"),
         limit: z.number().int().min(1).max(100).default(50).describe("Max entries to return"),
         before: z.string().optional().describe("Only entries older than this entry ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

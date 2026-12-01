@@ -1,16 +1,14 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Client, Events } from "discord.js";
-import { startApp } from "../src/app.ts";
+import { startCore } from "../src/core.ts";
 import { loadConfig } from "../src/config.ts";
 import { connectDiscord } from "../src/discord/client.ts";
 import { createEventBuffer, type DiscordEvent } from "../src/events/buffer.ts";
 import { createVoiceAgents } from "../src/voice/agents.ts";
 import type { VoiceSession } from "../src/voice/sessions.ts";
 
-const config = loadConfig({ DISCORD_BOT_TOKEN: "x", ELEVENLABS_API_KEY: "x" }, "/nowhere");
+const config = loadConfig({ DISCORD_BOT_TOKEN: "x", ELEVENLABS_API_KEY: "x" });
 const event = (type: string): DiscordEvent => ({ type, timestamp: "now" });
 const any = () => true;
 const forever = { kind: "forever" } as const;
@@ -50,6 +48,27 @@ describe("event buffer", () => {
     expect(buffer.drain()).toHaveLength(1);
   });
 
+  test("an event that a wait took isn't given out again", async () => {
+    using buffer = createEventBuffer();
+    const waiting = buffer.wait({
+      matches: (e) => e.type === "a",
+      limit: forever,
+      signal: running(),
+    });
+    buffer.push(event("a"));
+    buffer.push(event("b"));
+    expect(buffer.drain().map((e) => e.type)).toEqual(["b"]);
+    expect((await waiting).events.map((e) => e.type)).toEqual(["a"]);
+  });
+
+  test("a wait leaves what it isn't waiting for", async () => {
+    using buffer = createEventBuffer();
+    buffer.push(event("a"));
+    buffer.push(event("b"));
+    await buffer.wait({ matches: (e) => e.type === "a", limit: forever, signal: running() });
+    expect(buffer.drain().map((e) => e.type)).toEqual(["b"]);
+  });
+
   test("disposing ends waits", async () => {
     const buffer = createEventBuffer();
     const waiting = buffer.wait({ matches: any, limit: forever, signal: running() });
@@ -62,10 +81,8 @@ describe("login", () => {
   test("a bad token stops the app and closes the client", async () => {
     const client = fakeClient(() => Promise.reject(new Error("bad token")));
     const destroy = spyOn(client, "destroy");
-    const [transport] = InMemoryTransport.createLinkedPair();
-    const start = startApp({
+    const start = startCore({
       config,
-      transport,
       signal: running(),
       createClient: () => client,
       connectToAgent,
@@ -75,11 +92,9 @@ describe("login", () => {
   });
 
   test("a missing token says which variable to set", async () => {
-    const [transport] = InMemoryTransport.createLinkedPair();
-    const empty = loadConfig({}, "/nowhere");
-    const start = startApp({
+    const empty = loadConfig({});
+    const start = startCore({
       config: empty,
-      transport,
       signal: running(),
       createClient: () => new Client({ intents: [] }),
       connectToAgent,
@@ -98,27 +113,21 @@ describe("login", () => {
   });
 });
 
-test("the app takes every listener off when it stops", async () => {
+test("the core takes every listener off when it stops", async () => {
   const client = fakeClient(logsIn);
   const count = () => client.listenerCount(Events.MessageCreate);
-  const [ours, theirs] = InMemoryTransport.createLinkedPair();
-  const app = await startApp({
+  const core = await startCore({
     config,
-    transport: ours,
     signal: running(),
     createClient: () => client,
     connectToAgent,
   });
-  const mcp = new McpClient({ name: "test", version: "1" });
-  await mcp.connect(theirs);
-  expect((await mcp.listTools()).tools).toHaveLength(81);
-
-  expect(count()).toBe(2);
-  await app[Symbol.asyncDispose]();
+  expect(count()).toBe(1);
+  await core[Symbol.asyncDispose]();
   expect(count()).toBe(0);
 });
 
-test("two apps share nothing", () => {
+test("two buffers share nothing", () => {
   using first = createEventBuffer();
   using second = createEventBuffer();
   first.push(event("a"));

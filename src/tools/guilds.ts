@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
 
@@ -12,7 +12,7 @@ export function registerGuildTools(
       title: "Get Guilds",
       description:
         "List all Discord servers (guilds) the bot is a member of. Returns id, name, member count, and icon for each guild.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -41,9 +41,9 @@ export function registerGuildTools(
     {
       title: "Get Guild",
       description: "Get detailed information about a specific Discord server (guild) by its ID.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("The Discord guild/server ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

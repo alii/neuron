@@ -19,7 +19,7 @@
     "@discordjs/voice": "^0.19.2",
     "@elevenlabs/client": "^1.38.0",
     "@elevenlabs/elevenlabs-js": "^2.80.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@snazzah/davey": "^0.1.12",
     "discord.js": "^14.28.1",
     "libsodium-wrappers": "^0.8.4",

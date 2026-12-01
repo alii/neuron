@@ -1,18 +1,17 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { readFile } from "node:fs/promises";
 import type { ToolContext } from "./context.ts";
 
 export function registerEmojiTools(
   server: McpServer,
-  { client, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError, readLocalFile }: ToolContext
 ): void {
   server.registerTool(
     "discord_get_emojis",
     {
       title: "Get Emojis",
       description: "List a guild's custom emojis.",
-      inputSchema: { guildId: z.string().describe("Guild ID") },
+      inputSchema: z.object({ guildId: z.string().describe("Guild ID") }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -45,7 +44,7 @@ export function registerEmojiTools(
       title: "Create Emoji",
       description:
         "Create a custom emoji from a local image file or an image URL. Images must be 256 KB or smaller.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         name: z
           .string()
@@ -56,7 +55,7 @@ export function registerEmojiTools(
         filepath: z.string().optional().describe("Local image file path"),
         imageUrl: z.string().url().optional().describe("Image URL"),
         reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -68,7 +67,7 @@ export function registerEmojiTools(
       try {
         if (!filepath === !imageUrl) return formatError("Give exactly one of filepath or imageUrl");
         const guild = await client.guilds.fetch(guildId);
-        const attachment = filepath ? await readFile(filepath) : (imageUrl as string);
+        const attachment = filepath ? await readLocalFile(filepath) : (imageUrl as string);
         const emoji = await guild.emojis.create({ name, attachment, reason });
         return successResponse({ id: emoji.id, name: emoji.name, mention: emoji.toString() });
       } catch (error) {
@@ -82,12 +81,12 @@ export function registerEmojiTools(
     {
       title: "Edit Emoji",
       description: "Rename a custom emoji.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         emojiId: z.string().describe("Emoji ID"),
         name: z.string().min(2).max(32).regex(/^\w+$/).describe("New name"),
         reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -111,11 +110,11 @@ export function registerEmojiTools(
     {
       title: "Delete Emoji",
       description: "Permanently delete a custom emoji.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         emojiId: z.string().describe("Emoji ID"),
         reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,

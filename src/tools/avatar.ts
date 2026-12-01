@@ -1,11 +1,10 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { readFile } from "node:fs/promises";
 import type { ToolContext } from "./context.ts";
 
 export function registerAvatarTools(
   server: McpServer,
-  { client, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError, readLocalFile }: ToolContext
 ): void {
   server.registerTool(
     "discord_set_avatar",
@@ -14,10 +13,10 @@ export function registerAvatarTools(
       description:
         "Set the bot's own avatar image. Provide either a local image file path (filepath) " +
         "or an image URL (imageUrl).",
-      inputSchema: {
+      inputSchema: z.object({
         filepath: z.string().optional().describe("Local image file path to use as the new avatar"),
         imageUrl: z.string().url().optional().describe("URL of the image to use as the new avatar"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -33,7 +32,7 @@ export function registerAvatarTools(
         if (!client.user) return formatError("Discord client user not ready");
 
         const buffer = filepath
-          ? await readFile(filepath)
+          ? await readLocalFile(filepath)
           : Buffer.from(await (await fetch(imageUrl as string)).arrayBuffer());
 
         await client.user.setAvatar(buffer);

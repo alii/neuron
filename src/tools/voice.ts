@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType } from "discord.js";
 import type { VoiceBasedChannel } from "discord.js";
@@ -15,9 +15,9 @@ export function registerVoiceTools(
       description:
         "Join a voice channel. The bot will connect and be ready to speak. " +
         "If already in a voice channel in this guild, it will move to the new one.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Voice channel ID to join"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -54,9 +54,9 @@ export function registerVoiceTools(
     {
       title: "Leave Voice Channel",
       description: "Leave the voice channel in a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID to leave voice in"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -83,10 +83,10 @@ export function registerVoiceTools(
         "Make the bot speak text in the voice channel using ElevenLabs TTS. " +
         "If the bot is already speaking, the text is queued and will be spoken next. " +
         "The bot must have already joined a voice channel via discord_join_voice.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID where the bot is in voice"),
         text: z.string().max(5000).describe("Text to speak"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -116,9 +116,9 @@ export function registerVoiceTools(
       title: "Get Voice Status",
       description:
         "Get the bot's current voice status in a guild -- which channel it's in, whether it's speaking, and the speech queue length.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -144,9 +144,9 @@ export function registerVoiceTools(
     {
       title: "Get Voice Members",
       description: "List all members currently in a voice channel.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Voice channel ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -193,7 +193,7 @@ export function registerVoiceTools(
         "and speak responses back in real-time. The bot must already be in a voice channel. " +
         "Requires an ElevenLabs agent ID (create one at elevenlabs.io/conversational-ai). " +
         "User transcripts and agent responses are pushed as events (voice_user_transcript, voice_agent_response).",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID where the bot is in voice"),
         agentId: z.string().describe("ElevenLabs Conversational AI agent ID"),
         prompt: z.string().optional().describe("Override the agent's system prompt"),
@@ -202,7 +202,7 @@ export function registerVoiceTools(
           .optional()
           .describe("Override the agent's first message (spoken when session starts)"),
         language: z.string().optional().describe("Language code (e.g. 'en' for English)"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -235,9 +235,9 @@ export function registerVoiceTools(
       description:
         "Stop the real-time conversational AI agent in the voice channel. " +
         "The bot will stop listening and responding. It remains in the voice channel.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -261,9 +261,9 @@ export function registerVoiceTools(
     {
       title: "Get Voice Agent Status",
       description: "Get the status of the real-time conversational AI agent in a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

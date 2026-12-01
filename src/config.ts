@@ -14,16 +14,18 @@ type Env = Readonly<Record<string, string | undefined>>;
 
 // The MCP host may start us from another folder, so Bun's own .env loading
 // can't be relied on. What's in the environment wins over the file.
-export function loadConfig(env: Env, envFile: string): Config {
+export function readEnv(env: Env, envFile: string): Env {
   const file = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : {};
-  const all: Env = { ...file, ...env };
+  return { ...file, ...env };
+}
 
+export function loadConfig(env: Env): Config {
   return {
-    discordToken: all.DISCORD_BOT_TOKEN,
-    elevenLabsApiKey: all.ELEVENLABS_API_KEY,
-    elevenLabsVoiceId: all.ELEVENLABS_VOICE_ID ?? "j05EIz3iI3JmBTWC3CsA",
-    openAiApiKey: all.OPENAI_API_KEY,
-    imageOutputDir: all.IMAGE_OUTPUT_DIR || tmpdir(),
+    discordToken: env.DISCORD_BOT_TOKEN,
+    elevenLabsApiKey: env.ELEVENLABS_API_KEY,
+    elevenLabsVoiceId: env.ELEVENLABS_VOICE_ID ?? "j05EIz3iI3JmBTWC3CsA",
+    openAiApiKey: env.OPENAI_API_KEY,
+    imageOutputDir: env.IMAGE_OUTPUT_DIR || tmpdir(),
   };
 }
 

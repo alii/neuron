@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
@@ -12,9 +12,9 @@ export function registerMemberTools(
     {
       title: "Get User",
       description: "Get information about a Discord user by their ID.",
-      inputSchema: {
+      inputSchema: z.object({
         userId: z.string().describe("Discord user ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -45,10 +45,10 @@ export function registerMemberTools(
       title: "Get Member",
       description:
         "Get guild-specific information about a member (nickname, roles, join date, etc.).",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -82,7 +82,7 @@ export function registerMemberTools(
     {
       title: "Get Members",
       description: "Search or list members of a guild. Use query to search by username/nickname.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         limit: z
           .number()
@@ -92,7 +92,7 @@ export function registerMemberTools(
           .default(100)
           .describe("Max members to return (default 100)"),
         query: z.string().optional().describe("Search string to filter by username/nickname"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -128,7 +128,7 @@ export function registerMemberTools(
     {
       title: "Ban Member",
       description: "Ban a member from a guild. Optionally delete their recent messages.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID to ban"),
         reason: z.string().optional().describe("Reason for the ban"),
@@ -139,7 +139,7 @@ export function registerMemberTools(
           .max(604800)
           .optional()
           .describe("Delete messages from the past N seconds (max 604800 = 7 days)"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -167,11 +167,11 @@ export function registerMemberTools(
     {
       title: "Kick Member",
       description: "Kick a member from a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID to kick"),
         reason: z.string().optional().describe("Reason for the kick"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -197,7 +197,7 @@ export function registerMemberTools(
       title: "Timeout Member",
       description:
         "Timeout (mute) a member for a duration. Set durationMs to null to remove an active timeout.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID to timeout"),
         durationMs: z
@@ -206,7 +206,7 @@ export function registerMemberTools(
           .nullable()
           .describe("Timeout duration in milliseconds (null to remove timeout)"),
         reason: z.string().optional().describe("Reason for the timeout"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -235,11 +235,11 @@ export function registerMemberTools(
     {
       title: "Add Role",
       description: "Add a role to a guild member.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID"),
         roleId: z.string().describe("Role ID to add"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -264,11 +264,11 @@ export function registerMemberTools(
     {
       title: "Remove Role",
       description: "Remove a role from a guild member.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         userId: z.string().describe("User ID"),
         roleId: z.string().describe("Role ID to remove"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,

@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
 import type { TextBasedChannel } from "discord.js";
@@ -13,11 +13,11 @@ export function registerReactionTools(
       title: "Add Reaction",
       description:
         "Add a reaction emoji to a message. Use Unicode emoji (e.g. '👍' or 'thumbsup') or a custom emoji ID.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID to react to"),
         emoji: z.string().describe("Emoji to react with (Unicode emoji or custom emoji ID)"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -45,7 +45,7 @@ export function registerReactionTools(
       title: "Remove Reaction",
       description:
         "Remove a reaction from a message. If userId is provided, removes that user's reaction (requires MANAGE_MESSAGES). Otherwise removes the bot's own reaction.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID"),
         emoji: z.string().describe("Emoji to remove"),
@@ -53,7 +53,7 @@ export function registerReactionTools(
           .string()
           .optional()
           .describe("User ID whose reaction to remove (omit for bot's own)"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -88,11 +88,11 @@ export function registerReactionTools(
     {
       title: "Get Reactions",
       description: "Get the list of users who reacted with a specific emoji on a message.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID"),
         emoji: z.string().describe("Emoji to look up"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

@@ -17,7 +17,7 @@ interface WaitOptions {
   readonly signal: AbortSignal;
 }
 
-interface WaitResult {
+export interface WaitResult {
   readonly events: readonly DiscordEvent[];
   readonly fromBuffer: boolean;
   readonly timedOut: boolean;
@@ -27,6 +27,8 @@ export interface EventBuffer extends Disposable {
   readonly push: (event: DiscordEvent) => void;
   /** Take everything that's buffered. */
   readonly drain: () => readonly DiscordEvent[];
+  /** Put back events that nobody got to see. */
+  readonly restore: (events: readonly DiscordEvent[]) => void;
   readonly wait: (options: WaitOptions) => Promise<WaitResult>;
 }
 
@@ -34,7 +36,8 @@ const MAX_BUFFER = 500;
 // People often send a few messages at once, so wait a little for the rest.
 const BATCH_MS = 500;
 
-type Waiter = (event: DiscordEvent) => void;
+/** Says whether it took the event. */
+type Waiter = (event: DiscordEvent) => boolean;
 
 export function createEventBuffer(): EventBuffer {
   const buffer = createCell<readonly DiscordEvent[]>([]);
@@ -47,11 +50,21 @@ export function createEventBuffer(): EventBuffer {
     return events;
   }
 
+  function take(matches: WaitOptions["matches"]): readonly DiscordEvent[] {
+    const events = buffer.get();
+    buffer.update(() => events.filter((event) => !matches(event)));
+    return events.filter(matches);
+  }
+
+  function restore(events: readonly DiscordEvent[]): void {
+    buffer.update((current) => [...events, ...current].slice(-MAX_BUFFER));
+  }
+
   function wait({ matches, limit, signal }: WaitOptions): Promise<WaitResult> {
     const stop = AbortSignal.any([signal, closing.signal]);
     if (stop.aborted) return Promise.resolve({ events: [], fromBuffer: false, timedOut: true });
 
-    const waiting = drain().filter(matches);
+    const waiting = take(matches);
     if (waiting.length > 0) {
       return Promise.resolve({ events: waiting, fromBuffer: true, timedOut: false });
     }
@@ -65,9 +78,7 @@ export function createEventBuffer(): EventBuffer {
       resolve({ events, fromBuffer: false, timedOut });
     }
 
-    // Another call may have drained the buffer, so keep what we collected too.
-    const finishBatch = () =>
-      finish([...new Set([...collected.get(), ...drain().filter(matches)])], false);
+    const finishBatch = () => finish(collected.get(), false);
 
     function after(ms: number, run: () => void) {
       const timer = setTimeout(run, ms);
@@ -75,15 +86,19 @@ export function createEventBuffer(): EventBuffer {
     }
 
     const onEvent: Waiter = (event) => {
-      if (!matches(event)) return;
+      if (!matches(event)) return false;
       const events = collected.update((current) => [...current, event]);
       if (events.length === 1) after(BATCH_MS, finishBatch);
+      return true;
     };
     waiters.update((current) => [...current, onEvent]);
     stack.defer(() => void waiters.update((current) => withoutItem(current, onEvent)));
 
-    // Leave the buffer alone when we're cancelled, so the next call gets it.
-    const onStop = () => finish([], true);
+    // Give back what we took when we're cancelled, so the next call gets it.
+    const onStop = () => {
+      restore(collected.get());
+      finish([], true);
+    };
     stop.addEventListener("abort", onStop, { once: true });
     stack.defer(() => stop.removeEventListener("abort", onStop));
 
@@ -97,10 +112,13 @@ export function createEventBuffer(): EventBuffer {
   return {
     push(event) {
       if (closing.signal.aborted) return;
+      // Everyone who's waiting for it gets it. Keep it for later if nobody is.
+      const takers = waiters.get().filter((waiter) => waiter(event));
+      if (takers.length > 0) return;
       buffer.update((current) => [...current, event].slice(-MAX_BUFFER));
-      for (const waiter of waiters.get()) waiter(event);
     },
     drain,
+    restore,
     wait,
     [Symbol.dispose]() {
       closing.abort();

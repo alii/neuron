@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import type { ReadLocalFile } from "../mcp/server.ts";
 import type { Client } from "discord.js";
 
 // Each of these says which source failed, rather than giving a bare fetch error.
@@ -43,9 +43,9 @@ export async function resolveUrl(url: string): Promise<Buffer> {
     throw new Error(`Failed to fetch image URL ${url}: ${formatErr(err)}`, { cause: err });
   }
 }
-export async function resolveFile(path: string): Promise<Buffer> {
+export async function resolveFile(readLocalFile: ReadLocalFile, path: string): Promise<Buffer> {
   try {
-    return await readFile(path);
+    return await readLocalFile(path);
   } catch (err) {
     throw new Error(`Failed to read image file ${path}: ${formatErr(err)}`, { cause: err });
   }

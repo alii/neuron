@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   GuildScheduledEventEntityType,
@@ -18,7 +18,7 @@ export function registerEventTools(
       title: "Create Scheduled Event",
       description:
         "Create a scheduled event in a guild. entityType: 1=stage, 2=voice, 3=external. For voice/stage provide channelId, for external provide location.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         name: z.string().max(100).describe("Event name"),
         startTime: z.string().describe("ISO8601 start time"),
@@ -38,7 +38,7 @@ export function registerEventTools(
           .optional()
           .describe("Location string (required for type 3 = external)"),
         description: z.string().max(1000).optional().describe("Event description"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -80,9 +80,9 @@ export function registerEventTools(
     {
       title: "Get Scheduled Events",
       description: "List all scheduled events in a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -120,10 +120,10 @@ export function registerEventTools(
     {
       title: "Delete Scheduled Event",
       description: "Delete a scheduled event from a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         eventId: z.string().describe("Scheduled event ID to delete"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -149,7 +149,7 @@ export function registerEventTools(
       title: "Edit Scheduled Event",
       description:
         "Edit a scheduled event, or start, end or cancel it. Only the fields you pass are changed.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         eventId: z.string().describe("Scheduled event ID"),
         name: z.string().max(100).optional().describe("New name"),
@@ -161,7 +161,7 @@ export function registerEventTools(
           .enum(["active", "completed", "canceled"])
           .optional()
           .describe("active starts it, completed ends it, canceled cancels it"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,

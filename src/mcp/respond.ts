@@ -35,8 +35,15 @@ export function createResponder(events: Pick<EventBuffer, "drain">) {
     ];
   }
 
+  const plain = (data: unknown): TextContent => ({
+    type: "text",
+    text: JSON.stringify(data, null, 2),
+  });
+
   return {
-    successResponse: (data: unknown) => ({ content: withEvents(JSON.stringify(data, null, 2)) }),
+    /** Just the data, without any other events. */
+    plainResponse: (data: unknown) => ({ content: [plain(data)] }),
+    successResponse: (data: unknown) => ({ content: withEvents(plain(data).text) }),
     formatError: (error: unknown) => ({ content: withEvents(describeError(error)), isError: true }),
   };
 }

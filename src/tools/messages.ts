@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType, type Message, type MessagePin } from "discord.js";
 import { compact } from "../state/immutable.ts";
@@ -32,12 +32,12 @@ export function registerMessageTools(
     {
       title: "Send Message",
       description: "Send a message to a Discord channel. Supports markdown, embeds, and replies.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Discord channel ID to send to"),
         content: z.string().max(2000).describe("Message content (markdown supported)"),
         embeds: z.array(embedSchema).optional().describe("Optional array of embed objects"),
         replyToMessageId: z.string().optional().describe("Message ID to reply to"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -70,12 +70,12 @@ export function registerMessageTools(
     {
       title: "Edit Message",
       description: "Edit a message sent by the bot. Can update content and/or embeds.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID to edit"),
         content: z.string().max(2000).optional().describe("New message content"),
         embeds: z.array(embedSchema).optional().describe("New embeds (replaces existing)"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -106,10 +106,10 @@ export function registerMessageTools(
       title: "Delete Message",
       description:
         "Delete a message from a channel. Requires MANAGE_MESSAGES permission to delete others' messages.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID to delete"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -137,7 +137,7 @@ export function registerMessageTools(
       title: "Get Messages",
       description:
         "Fetch messages from a channel. Returns messages in reverse chronological order.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID to fetch messages from"),
         limit: z
           .number()
@@ -148,7 +148,7 @@ export function registerMessageTools(
           .describe("Number of messages (1-100, default 50)"),
         before: z.string().optional().describe("Fetch messages before this message ID"),
         after: z.string().optional().describe("Fetch messages after this message ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -177,10 +177,10 @@ export function registerMessageTools(
     {
       title: "Get Message",
       description: "Fetch a single message by ID with full details.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID to fetch"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -206,10 +206,10 @@ export function registerMessageTools(
     {
       title: "Pin Message",
       description: "Pin a message in a channel.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID to pin"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -236,10 +236,10 @@ export function registerMessageTools(
     {
       title: "Unpin Message",
       description: "Unpin a message from a channel.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID containing the message"),
         messageId: z.string().describe("Message ID to unpin"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -266,9 +266,9 @@ export function registerMessageTools(
     {
       title: "Get Pinned Messages",
       description: "Get all pinned messages in a channel.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID to get pinned messages from"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -301,7 +301,7 @@ export function registerMessageTools(
       title: "Bulk Delete Messages",
       description:
         "Delete multiple recent messages from a channel at once (2-100 messages). Messages must be less than 14 days old.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID to bulk delete from"),
         count: z
           .number()
@@ -309,7 +309,7 @@ export function registerMessageTools(
           .min(2)
           .max(100)
           .describe("Number of recent messages to delete (2-100)"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -339,11 +339,11 @@ export function registerMessageTools(
       title: "Send DM",
       description:
         "Send a direct message to a user. It fails if the user doesn't accept DMs from the bot.",
-      inputSchema: {
+      inputSchema: z.object({
         userId: z.string().describe("User ID"),
         content: z.string().min(1).max(2000).describe("Message content (markdown supported)"),
         embeds: z.array(embedSchema).optional().describe("Optional array of embed objects"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -368,7 +368,7 @@ export function registerMessageTools(
       title: "Send Typing",
       description:
         "Show the bot as typing in a channel for about 10 seconds, or until it sends a message.",
-      inputSchema: { channelId: z.string().describe("Channel ID") },
+      inputSchema: z.object({ channelId: z.string().describe("Channel ID") }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -395,10 +395,10 @@ export function registerMessageTools(
       title: "Crosspost Message",
       description:
         "Publish a message from an announcement channel to every server that follows it.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID"),
         messageId: z.string().describe("Message ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,

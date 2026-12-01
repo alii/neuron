@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType } from "discord.js";
 import { compact } from "../state/immutable.ts";
@@ -28,9 +28,9 @@ export function registerChannelTools(
     {
       title: "Get Channels",
       description: "List all channels in a guild, grouped by category.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID to list channels for"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -64,9 +64,9 @@ export function registerChannelTools(
     {
       title: "Get Channel",
       description: "Get detailed info about a specific channel.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID to fetch"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -105,7 +105,7 @@ export function registerChannelTools(
       title: "Create Channel",
       description:
         "Create a new channel in a guild. Type can be: text (0), voice (2), category (4), announcement (5), stage (13), forum (15).",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID to create the channel in"),
         name: z.string().max(100).describe("Channel name"),
         type: z
@@ -117,7 +117,7 @@ export function registerChannelTools(
           ),
         parentId: z.string().optional().describe("Category channel ID to put this channel under"),
         topic: z.string().max(1024).optional().describe("Channel topic (text channels only)"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -152,7 +152,7 @@ export function registerChannelTools(
     {
       title: "Edit Channel",
       description: "Edit a channel's settings (name, topic, nsfw, slowmode, category, position).",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID to edit"),
         name: z.string().max(100).optional().describe("New channel name"),
         topic: z.string().max(1024).optional().describe("New channel topic"),
@@ -170,7 +170,7 @@ export function registerChannelTools(
           .optional()
           .describe("Category to move it to (null for none)"),
         position: z.number().int().min(0).optional().describe("New position in the channel list"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -209,9 +209,9 @@ export function registerChannelTools(
     {
       title: "Delete Channel",
       description: "Permanently delete a channel. This cannot be undone.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID to delete"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,

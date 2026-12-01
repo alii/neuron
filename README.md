@@ -11,7 +11,7 @@ Built with [Bun](https://bun.sh), [discord.js](https://discord.js.org), and the 
 - **Server management** — roles, members, invites, webhooks, scheduled events, moderation (kick/ban/timeout)
 - **Voice** — join voice channels, speak with ElevenLabs TTS, or run a full conversational voice agent that listens and replies
 - **Images** — generate images with OpenAI and post them straight to a channel
-- **Event streaming** — `discord_wait_for_events` blocks until new messages/reactions/etc. arrive, so an agent can run a continuous listen-and-respond loop
+- **Event streaming** — `discord_wait_for_events` waits for new messages and reactions. Clients that support [MCP tasks](https://modelcontextprotocol.io/extensions/tasks/overview), like Claude Code in the terminal, run it in the background and get the events when they come
 
 ## Setup
 

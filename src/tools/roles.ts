@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
@@ -12,9 +12,9 @@ export function registerRoleTools(
     {
       title: "Get Roles",
       description: "List all roles in a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -50,7 +50,7 @@ export function registerRoleTools(
     {
       title: "Create Role",
       description: "Create a new role in a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         name: z.string().max(100).describe("Role name"),
         color: z
@@ -64,7 +64,7 @@ export function registerRoleTools(
           .array(z.string())
           .optional()
           .describe("Array of permission strings (e.g. ['SendMessages', 'ViewChannel'])"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -101,7 +101,7 @@ export function registerRoleTools(
     {
       title: "Edit Role",
       description: "Edit an existing role's properties.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         roleId: z.string().describe("Role ID to edit"),
         name: z.string().max(100).optional().describe("New role name"),
@@ -109,7 +109,7 @@ export function registerRoleTools(
         hoist: z.boolean().optional().describe("Display separately in sidebar"),
         mentionable: z.boolean().optional().describe("Allow @mentions"),
         permissions: z.array(z.string()).optional().describe("New permission strings"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -148,10 +148,10 @@ export function registerRoleTools(
     {
       title: "Delete Role",
       description: "Delete a role from a guild. This cannot be undone.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID"),
         roleId: z.string().describe("Role ID to delete"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,

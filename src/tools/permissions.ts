@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { OverwriteType, PermissionsBitField } from "discord.js";
 import type { ToolContext } from "./context.ts";
@@ -20,7 +20,7 @@ export function registerPermissionTools(
     {
       title: "Get Channel Permissions",
       description: "List a channel's permission overrides for roles and members.",
-      inputSchema: { channelId: z.string().describe("Channel ID") },
+      inputSchema: z.object({ channelId: z.string().describe("Channel ID") }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -53,7 +53,7 @@ export function registerPermissionTools(
       title: "Set Channel Permissions",
       description:
         "Change what a role or member can do in a channel. Permissions you don't list stay as they are. The @everyone role's ID is the guild ID.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID"),
         targetId: z.string().describe("Role or user ID"),
         targetType: z.enum(["role", "member"]).describe("Whether targetId is a role or a member"),
@@ -61,7 +61,7 @@ export function registerPermissionTools(
         deny: permissions.describe("Permissions to deny"),
         clear: permissions.describe("Permissions to set back to neutral"),
         reason: z.string().max(512).optional().describe("Reason shown in the audit log"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,

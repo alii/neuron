@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { WebhookClient, type TextChannel } from "discord.js";
 import { compact } from "../state/immutable.ts";
@@ -14,11 +14,11 @@ export function registerWebhookTools(
     {
       title: "Create Webhook",
       description: "Create a webhook for a channel. Returns the webhook ID, token, and URL.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID to create the webhook in"),
         name: z.string().max(80).describe("Webhook name"),
         avatar: z.string().url().optional().describe("Avatar URL for the webhook"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -53,14 +53,14 @@ export function registerWebhookTools(
     {
       title: "Send Webhook Message",
       description: "Send a message via a webhook. Allows custom username and avatar per message.",
-      inputSchema: {
+      inputSchema: z.object({
         webhookId: z.string().describe("Webhook ID"),
         webhookToken: z.string().describe("Webhook token"),
         content: z.string().max(2000).describe("Message content"),
         username: z.string().optional().describe("Override display username"),
         avatarURL: z.string().url().optional().describe("Override display avatar URL"),
         embeds: z.array(embedSchema).optional().describe("Optional embeds"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -92,9 +92,9 @@ export function registerWebhookTools(
     {
       title: "Delete Webhook",
       description: "Delete a webhook by its ID.",
-      inputSchema: {
+      inputSchema: z.object({
         webhookId: z.string().describe("Webhook ID to delete"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -118,7 +118,7 @@ export function registerWebhookTools(
     {
       title: "Get Webhooks",
       description: "List a channel's webhooks. Tokens are left out.",
-      inputSchema: { channelId: z.string().describe("Channel ID") },
+      inputSchema: z.object({ channelId: z.string().describe("Channel ID") }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

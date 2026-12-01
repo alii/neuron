@@ -31,13 +31,16 @@ export default tseslint.config(
       ],
       "no-restricted-globals": [
         "error",
-        { name: "process", message: "Only src/index.ts may use process. Pass in what you need." },
+        {
+          name: "process",
+          message: "Only the entry point may use process. Pass in what you need.",
+        },
       ],
       "no-restricted-imports": ["error", { paths: ["process", "node:process"] }],
     },
   },
   {
-    files: ["src/index.ts"],
+    files: ["src/index.ts", "src/edges/run.ts"],
     rules: { "no-restricted-globals": "off", "no-restricted-syntax": "off" },
   },
   { files: ["src/state/cell.ts"], rules: { "functional/no-let": "off" } }

@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
 
@@ -11,7 +11,7 @@ export function registerPollTools(
     {
       title: "Create Poll",
       description: "Post a poll in a channel.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID"),
         question: z.string().min(1).max(300).describe("Poll question"),
         answers: z
@@ -30,7 +30,7 @@ export function registerPollTools(
           .boolean()
           .default(false)
           .describe("Let people pick more than one answer"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -63,10 +63,10 @@ export function registerPollTools(
     {
       title: "Get Poll",
       description: "Get a poll's answers and vote counts.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID"),
         messageId: z.string().describe("Message ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -98,10 +98,10 @@ export function registerPollTools(
     {
       title: "End Poll",
       description: "End one of the bot's own polls early.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID"),
         messageId: z.string().describe("Message ID"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,

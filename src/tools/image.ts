@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AttachmentBuilder } from "discord.js";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerImageTools(
   server: McpServer,
-  { client, successResponse, formatError, config }: ToolContext
+  { client, successResponse, formatError, readLocalFile, config }: ToolContext
 ): void {
   server.registerTool(
     "discord_generate_image",
@@ -30,7 +30,7 @@ export function registerImageTools(
         "If channelId is provided, the image is posted to that Discord channel as a file attachment " +
         "(optionally as a reply); otherwise it is saved to disk and the file path is returned. " +
         "Note: image generation can take up to ~2 minutes for complex prompts.",
-      inputSchema: {
+      inputSchema: z.object({
         prompt: z
           .string()
           .min(1)
@@ -77,7 +77,7 @@ export function registerImageTools(
           .enum(["auto", "low", "medium", "high"])
           .optional()
           .describe("Rendering quality for gpt-image models"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -118,7 +118,7 @@ export function registerImageTools(
         const sourceBuffers: Buffer[] = [
           ...(await Promise.all(userIds.map(async (id) => resolveAvatar(client, id)))),
           ...(await Promise.all(imageUrls.map(resolveUrl))),
-          ...(await Promise.all(filepaths.map(resolveFile))),
+          ...(await Promise.all(filepaths.map((path) => resolveFile(readLocalFile, path)))),
         ];
 
         const image = await generateImage({

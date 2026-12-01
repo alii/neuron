@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { RESTGetAPIGuildMessagesSearchResult } from "discord.js";
 import type { ToolContext } from "./context.ts";
@@ -12,7 +12,7 @@ export function registerSearchTools(
     {
       title: "Search Messages",
       description: "Search a guild's messages by text, author, channel, or what they contain.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().regex(/^\d+$/).describe("Guild ID"),
         content: z.string().max(1024).optional().describe("Text to look for"),
         authorId: z.string().optional().describe("Only messages from this user"),
@@ -29,7 +29,7 @@ export function registerSearchTools(
           .default(25)
           .describe("Max messages to return (1-25)"),
         offset: z.number().int().min(0).max(9975).default(0).describe("How many results to skip"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { registerGuildTools } from "./guilds.ts";
 import { registerMessageTools } from "./messages.ts";
 import { registerChannelTools } from "./channels.ts";

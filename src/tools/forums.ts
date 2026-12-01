@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType, type ForumChannel } from "discord.js";
 import type { ToolContext } from "./context.ts";
@@ -12,12 +12,12 @@ export function registerForumTools(
     {
       title: "Create Forum Post",
       description: "Create a new post (thread with starter message) in a forum channel.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Forum channel ID"),
         title: z.string().max(100).describe("Post title (thread name)"),
         content: z.string().max(2000).describe("Initial message content"),
         tags: z.array(z.string()).optional().describe("Array of tag IDs to apply to the post"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -53,7 +53,7 @@ export function registerForumTools(
     {
       title: "Get Forum Tags",
       description: "List the tags you can put on posts in a forum channel.",
-      inputSchema: { channelId: z.string().describe("Channel ID") },
+      inputSchema: z.object({ channelId: z.string().describe("Channel ID") }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

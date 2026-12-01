@@ -1,7 +1,8 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { acceptsTasks, taskStarted } from "../mcp/tasks-extension.ts";
 import type { ToolContext } from "./context.ts";
-import type { DiscordEvent } from "../events/buffer.ts";
+import type { DiscordEvent, WaitResult } from "../events/buffer.ts";
 
 function matchesFilter(
   event: DiscordEvent,
@@ -33,7 +34,7 @@ function matchesFilter(
 
 export function registerWaitTools(
   server: McpServer,
-  { successResponse, formatError, events }: ToolContext
+  { plainResponse, formatError, events, tasks }: ToolContext
 ): void {
   server.registerTool(
     "discord_wait_for_events",
@@ -42,11 +43,12 @@ export function registerWaitTools(
       description:
         "Wait for Discord events, returning everything that happened since the last call. " +
         "On first call after the Discord bot connects, returns any events already buffered. " +
-        "If no buffered events match, blocks until new events arrive or timeout. " +
+        "If no buffered events match, waits until new events arrive or timeout. " +
+        "Clients that support tasks get one that finishes with the next events, so call this again after each. " +
         "Events are NEVER lost between calls -- they queue up while you're processing. " +
         "Supports: message_create, message_update, message_delete, reaction_add, reaction_remove, member_join, member_leave, thread_create. " +
         "Bot messages are excluded by default, but reactions (including on bot's own messages) are always included.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z
           .string()
           .optional()
@@ -85,7 +87,7 @@ export function registerWaitTools(
           .describe(
             "Include messages from bots (default true). Set to false to filter out bot messages."
           ),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -93,9 +95,9 @@ export function registerWaitTools(
         openWorldHint: true,
       },
     },
-    async ({ channelId, guildId, eventTypes, timeoutSeconds, includeBotMessages }, { signal }) => {
-      try {
-        const result = await events.wait({
+    async ({ channelId, guildId, eventTypes, timeoutSeconds, includeBotMessages }, context) => {
+      const run = (signal: AbortSignal) =>
+        events.wait({
           matches: (event) =>
             matchesFilter(event, channelId, guildId, eventTypes, includeBotMessages),
           limit:
@@ -104,9 +106,16 @@ export function registerWaitTools(
               : { kind: "timeout", ms: timeoutSeconds * 1000 },
           signal,
         });
-        // Nobody is listening for the answer, so leave events for the next call.
-        if (signal.aborted) return { content: [] };
-        return successResponse({ ...result, eventCount: result.events.length });
+      const toResult = (result: WaitResult) =>
+        plainResponse({ ...result, eventCount: result.events.length });
+
+      try {
+        if (acceptsTasks(context)) {
+          return taskStarted(
+            tasks.start({ run, toResult, onUnread: (result) => events.restore(result.events) })
+          );
+        }
+        return toResult(await run(context.mcpReq.signal));
       } catch (error) {
         return formatError(error);
       }

@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
 import type { TextChannel } from "discord.js";
@@ -12,7 +12,7 @@ export function registerInviteTools(
     {
       title: "Create Invite",
       description: "Create an invite link for a channel. Returns the invite URL.",
-      inputSchema: {
+      inputSchema: z.object({
         channelId: z.string().describe("Channel ID to create the invite for"),
         maxAge: z
           .number()
@@ -21,7 +21,7 @@ export function registerInviteTools(
           .default(86400)
           .describe("Max age in seconds (0 = never expires, default 86400 = 24h)"),
         maxUses: z.number().int().min(0).default(0).describe("Max number of uses (0 = unlimited)"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -52,9 +52,9 @@ export function registerInviteTools(
     {
       title: "Get Invites",
       description: "List all active invites for a guild.",
-      inputSchema: {
+      inputSchema: z.object({
         guildId: z.string().describe("Guild ID to list invites for"),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -89,9 +89,9 @@ export function registerInviteTools(
     {
       title: "Delete Invite",
       description: "Delete/revoke an invite by its code.",
-      inputSchema: {
+      inputSchema: z.object({
         code: z.string().describe("The invite code to delete"),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
