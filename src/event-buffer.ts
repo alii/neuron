@@ -46,11 +46,6 @@ export function addWaiter(fn: Waiter): () => void {
   return () => waiters.delete(fn);
 }
 
-/** How many events are buffered right now. */
-export function bufferedCount(): number {
-  return buffer.length;
-}
-
 /** Attach persistent listeners to the Discord client. Call once on ready. */
 export function startBuffering(client: Client): void {
   client.on(Events.MessageCreate, (message: Message) => {

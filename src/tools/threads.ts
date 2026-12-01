@@ -210,4 +210,51 @@ export function registerThreadTools(server: McpServer): void {
       }
     }
   );
+
+  server.registerTool(
+    "discord_get_threads",
+    {
+      title: "Get Threads",
+      description:
+        "List a channel's active threads, or its archived public ones. Works for forum channels too.",
+      inputSchema: {
+        channelId: z.string().describe("Channel ID"),
+        archived: z
+          .boolean()
+          .default(false)
+          .describe("List archived threads instead of active ones"),
+      },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async ({ channelId, archived }) => {
+      try {
+        const client = await getDiscordClient();
+        const channel = await client.channels.fetch(channelId);
+        if (!channel || !("threads" in channel))
+          return formatError("Channel not found or does not support threads");
+        const { threads } = archived
+          ? await channel.threads.fetchArchived()
+          : await channel.threads.fetchActive();
+        return successResponse(
+          threads.map((t) => ({
+            id: t.id,
+            name: t.name,
+            ownerId: t.ownerId,
+            archived: t.archived,
+            locked: t.locked,
+            messageCount: t.messageCount,
+            appliedTags: t.appliedTags,
+            createdAt: t.createdAt?.toISOString() ?? null,
+          }))
+        );
+      } catch (error) {
+        return formatError(error);
+      }
+    }
+  );
 }

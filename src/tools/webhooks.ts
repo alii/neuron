@@ -109,4 +109,38 @@ export function registerWebhookTools(server: McpServer): void {
       }
     }
   );
+
+  server.registerTool(
+    "discord_get_webhooks",
+    {
+      title: "Get Webhooks",
+      description: "List a channel's webhooks. Tokens are left out.",
+      inputSchema: { channelId: z.string().describe("Channel ID") },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async ({ channelId }) => {
+      try {
+        const client = await getDiscordClient();
+        const channel = await client.channels.fetch(channelId);
+        if (!channel || !("fetchWebhooks" in channel))
+          return formatError("Channel not found or does not support webhooks");
+        const webhooks = await channel.fetchWebhooks();
+        return successResponse(
+          webhooks.map((w) => ({
+            id: w.id,
+            name: w.name,
+            channelId: w.channelId,
+            ownerId: w.owner?.id ?? null,
+          }))
+        );
+      } catch (error) {
+        return formatError(error);
+      }
+    }
+  );
 }

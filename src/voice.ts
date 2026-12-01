@@ -74,7 +74,8 @@ export async function joinVoice(guild: Guild, channel: VoiceBasedChannel): Promi
     connection.destroy();
     throw new Error(
       `Failed to join voice channel: ${error instanceof Error ? error.message : error}. ` +
-        "Check that the bot has Connect and Speak permissions in this channel."
+        "Check that the bot has Connect and Speak permissions in this channel.",
+      { cause: error }
     );
   }
 

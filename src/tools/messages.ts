@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { Message } from "discord.js";
+import { ChannelType, type Message } from "discord.js";
 import { getDiscordClient } from "../discord-client.ts";
 import { formatError, successResponse, embedSchema } from "../helpers.ts";
 
@@ -287,7 +287,14 @@ export function registerMessageTools(server: McpServer): void {
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
-        const pinned = await channel.messages.fetchPinned();
+        const pinned: Message[] = [];
+        let before: Date | undefined;
+        while (true) {
+          const page = await channel.messages.fetchPins({ before });
+          for (const pin of page.items) pinned.push(pin.message);
+          before = page.items.at(-1)?.pinnedAt;
+          if (!page.hasMore || !before) break;
+        }
         return successResponse(pinned.map(serializeMessage));
       } catch (error) {
         return formatError(error);
@@ -328,6 +335,95 @@ export function registerMessageTools(server: McpServer): void {
 
         const deleted = await (channel as any).bulkDelete(count, true);
         return successResponse({ deletedCount: deleted.size });
+      } catch (error) {
+        return formatError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "discord_send_dm",
+    {
+      title: "Send DM",
+      description:
+        "Send a direct message to a user. It fails if the user doesn't accept DMs from the bot.",
+      inputSchema: {
+        userId: z.string().describe("User ID"),
+        content: z.string().min(1).max(2000).describe("Message content (markdown supported)"),
+        embeds: z.array(embedSchema).optional().describe("Optional array of embed objects"),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    async ({ userId, content, embeds }) => {
+      try {
+        const client = await getDiscordClient();
+        const user = await client.users.fetch(userId);
+        const msg = await user.send({ content, embeds });
+        return successResponse({ messageId: msg.id, channelId: msg.channelId, url: msg.url });
+      } catch (error) {
+        return formatError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "discord_send_typing",
+    {
+      title: "Send Typing",
+      description:
+        "Show the bot as typing in a channel for about 10 seconds, or until it sends a message.",
+      inputSchema: { channelId: z.string().describe("Channel ID") },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async ({ channelId }) => {
+      try {
+        const client = await getDiscordClient();
+        const channel = await client.channels.fetch(channelId);
+        if (!channel?.isSendable())
+          return formatError("Channel not found or the bot can't send messages there");
+        await channel.sendTyping();
+        return successResponse({ success: true });
+      } catch (error) {
+        return formatError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "discord_crosspost_message",
+    {
+      title: "Crosspost Message",
+      description:
+        "Publish a message from an announcement channel to every server that follows it.",
+      inputSchema: {
+        channelId: z.string().describe("Channel ID"),
+        messageId: z.string().describe("Message ID"),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    async ({ channelId, messageId }) => {
+      try {
+        const client = await getDiscordClient();
+        const channel = await client.channels.fetch(channelId);
+        if (channel?.type !== ChannelType.GuildAnnouncement)
+          return formatError("Channel not found or is not an announcement channel");
+        await channel.messages.crosspost(messageId);
+        return successResponse({ success: true, crosspostedMessageId: messageId });
       } catch (error) {
         return formatError(error);
       }

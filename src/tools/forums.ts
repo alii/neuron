@@ -46,4 +46,37 @@ export function registerForumTools(server: McpServer): void {
       }
     }
   );
+
+  server.registerTool(
+    "discord_get_forum_tags",
+    {
+      title: "Get Forum Tags",
+      description: "List the tags you can put on posts in a forum channel.",
+      inputSchema: { channelId: z.string().describe("Channel ID") },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async ({ channelId }) => {
+      try {
+        const client = await getDiscordClient();
+        const channel = await client.channels.fetch(channelId);
+        if (channel?.type !== ChannelType.GuildForum)
+          return formatError("Channel not found or is not a forum channel");
+        return successResponse(
+          channel.availableTags.map((t) => ({
+            id: t.id,
+            name: t.name,
+            moderated: t.moderated,
+            emoji: t.emoji,
+          }))
+        );
+      } catch (error) {
+        return formatError(error);
+      }
+    }
+  );
 }

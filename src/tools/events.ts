@@ -1,6 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { GuildScheduledEventEntityType, GuildScheduledEventPrivacyLevel } from "discord.js";
+import {
+  GuildScheduledEventEntityType,
+  GuildScheduledEventPrivacyLevel,
+  GuildScheduledEventStatus,
+} from "discord.js";
 import { getDiscordClient } from "../discord-client.ts";
 import { formatError, successResponse } from "../helpers.ts";
 
@@ -134,6 +138,63 @@ export function registerEventTools(server: McpServer): void {
         const event = await guild.scheduledEvents.fetch(eventId);
         await event.delete();
         return successResponse({ success: true, deletedEventId: eventId });
+      } catch (error) {
+        return formatError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "discord_edit_event",
+    {
+      title: "Edit Scheduled Event",
+      description:
+        "Edit a scheduled event, or start, end or cancel it. Only the fields you pass are changed.",
+      inputSchema: {
+        guildId: z.string().describe("Guild ID"),
+        eventId: z.string().describe("Scheduled event ID"),
+        name: z.string().max(100).optional().describe("New name"),
+        description: z.string().max(1000).optional().describe("New description"),
+        startTime: z.string().optional().describe("New ISO8601 start time"),
+        endTime: z.string().optional().describe("New ISO8601 end time"),
+        location: z.string().max(100).optional().describe("New location (external events only)"),
+        status: z
+          .enum(["active", "completed", "canceled"])
+          .optional()
+          .describe("active starts it, completed ends it, canceled cancels it"),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async ({ guildId, eventId, name, description, startTime, endTime, location, status }) => {
+      try {
+        const client = await getDiscordClient();
+        const guild = await client.guilds.fetch(guildId);
+        const statuses = {
+          active: GuildScheduledEventStatus.Active,
+          completed: GuildScheduledEventStatus.Completed,
+          canceled: GuildScheduledEventStatus.Canceled,
+        } as const;
+        const options: Record<string, unknown> = {};
+        if (name !== undefined) options.name = name;
+        if (description !== undefined) options.description = description;
+        if (startTime) options.scheduledStartTime = new Date(startTime);
+        if (endTime) options.scheduledEndTime = new Date(endTime);
+        if (location !== undefined) options.entityMetadata = { location };
+        if (status) options.status = statuses[status];
+        if (Object.keys(options).length === 0)
+          return formatError("Give at least one field to change");
+        const event = await guild.scheduledEvents.edit(eventId, options as any);
+        return successResponse({
+          id: event.id,
+          name: event.name,
+          status: event.status,
+          url: event.url,
+        });
       } catch (error) {
         return formatError(error);
       }

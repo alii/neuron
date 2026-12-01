@@ -150,7 +150,7 @@ export function registerChannelTools(server: McpServer): void {
     "discord_edit_channel",
     {
       title: "Edit Channel",
-      description: "Edit a channel's settings (name, topic, nsfw, slowmode).",
+      description: "Edit a channel's settings (name, topic, nsfw, slowmode, category, position).",
       inputSchema: {
         channelId: z.string().describe("Channel ID to edit"),
         name: z.string().max(100).optional().describe("New channel name"),
@@ -163,6 +163,12 @@ export function registerChannelTools(server: McpServer): void {
           .max(21600)
           .optional()
           .describe("Slowmode in seconds (0 to disable, max 21600 = 6 hours)"),
+        parentId: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("Category to move it to (null for none)"),
+        position: z.number().int().min(0).optional().describe("New position in the channel list"),
       },
       annotations: {
         readOnlyHint: false,
@@ -171,7 +177,7 @@ export function registerChannelTools(server: McpServer): void {
         openWorldHint: true,
       },
     },
-    async ({ channelId, name, topic, nsfw, rateLimitPerUser }) => {
+    async ({ channelId, name, topic, nsfw, rateLimitPerUser, parentId, position }) => {
       try {
         const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
@@ -183,6 +189,8 @@ export function registerChannelTools(server: McpServer): void {
         if (topic !== undefined) options.topic = topic;
         if (nsfw !== undefined) options.nsfw = nsfw;
         if (rateLimitPerUser !== undefined) options.rateLimitPerUser = rateLimitPerUser;
+        if (parentId !== undefined) options.parent = parentId;
+        if (position !== undefined) options.position = position;
 
         const edited = await (channel as any).edit(options);
         return successResponse({

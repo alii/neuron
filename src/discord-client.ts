@@ -1,4 +1,4 @@
-import { Client, GatewayIntentBits, Events } from "discord.js";
+import { Client, GatewayIntentBits, Events, Partials } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { setupNotifications } from "./notifications.ts";
 import { startBuffering } from "./event-buffer.ts";
@@ -38,6 +38,9 @@ async function initializeClient(): Promise<Client> {
       GatewayIntentBits.GuildVoiceStates,
       GatewayIntentBits.DirectMessages,
     ],
+    // Without these, discord.js drops DMs, and drops reactions, edits and
+    // deletes on messages sent before the bot started.
+    partials: [Partials.Channel, Partials.Message, Partials.Reaction],
     // discord.js's default REST timeout is 15s per attempt. Uploading multi-MB
     // image attachments (e.g. from discord_generate_image) on a slow uplink
     // takes far longer, so every attempt was aborted (DOMException code 20,

@@ -274,7 +274,9 @@ export function registerImageTools(server: McpServer): void {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return Buffer.from(await res.arrayBuffer());
           } catch (err) {
-            throw new Error(`Failed to resolve avatar for user ${userId}: ${formatErr(err)}`);
+            throw new Error(`Failed to resolve avatar for user ${userId}: ${formatErr(err)}`, {
+              cause: err,
+            });
           }
         }
         async function resolveUrl(url: string): Promise<Buffer> {
@@ -283,14 +285,14 @@ export function registerImageTools(server: McpServer): void {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return Buffer.from(await res.arrayBuffer());
           } catch (err) {
-            throw new Error(`Failed to fetch image URL ${url}: ${formatErr(err)}`);
+            throw new Error(`Failed to fetch image URL ${url}: ${formatErr(err)}`, { cause: err });
           }
         }
         async function resolveFile(path: string): Promise<Buffer> {
           try {
             return await readFile(path);
           } catch (err) {
-            throw new Error(`Failed to read image file ${path}: ${formatErr(err)}`);
+            throw new Error(`Failed to read image file ${path}: ${formatErr(err)}`, { cause: err });
           }
         }
 

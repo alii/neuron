@@ -14,6 +14,12 @@ import { registerWaitTools } from "./wait.ts";
 import { registerVoiceTools } from "./voice.ts";
 import { registerImageTools } from "./image.ts";
 import { registerAvatarTools } from "./avatar.ts";
+import { registerFileTools } from "./files.ts";
+import { registerSearchTools } from "./search.ts";
+import { registerPollTools } from "./polls.ts";
+import { registerEmojiTools } from "./emojis.ts";
+import { registerModerationTools } from "./moderation.ts";
+import { registerPermissionTools } from "./permissions.ts";
 
 export function registerAllTools(server: McpServer): void {
   registerGuildTools(server);
@@ -31,4 +37,10 @@ export function registerAllTools(server: McpServer): void {
   registerVoiceTools(server);
   registerImageTools(server);
   registerAvatarTools(server);
+  registerFileTools(server);
+  registerSearchTools(server);
+  registerPollTools(server);
+  registerEmojiTools(server);
+  registerModerationTools(server);
+  registerPermissionTools(server);
 }

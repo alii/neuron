@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { drain } from "./event-buffer.ts";
 
-export const embedFieldSchema = z.object({
+const embedFieldSchema = z.object({
   name: z.string().max(256),
   value: z.string().max(1024),
   inline: z.boolean().optional(),
