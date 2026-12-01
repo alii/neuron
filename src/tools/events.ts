@@ -5,10 +5,12 @@ import {
   GuildScheduledEventPrivacyLevel,
   GuildScheduledEventStatus,
 } from "discord.js";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse } from "../helpers.ts";
+import type { ToolContext } from "./context.ts";
 
-export function registerEventTools(server: McpServer): void {
+export function registerEventTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError }: ToolContext
+): void {
   server.registerTool(
     "discord_create_event",
     {

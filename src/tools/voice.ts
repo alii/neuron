@@ -2,12 +2,12 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { ChannelType } from "discord.js";
 import type { VoiceBasedChannel } from "discord.js";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse } from "../helpers.ts";
-import { joinVoice, leaveVoice, queueSpeech, getVoiceStatus } from "../voice.ts";
-import { startConvAI, stopConvAI, getConvAISession } from "../convai.ts";
+import type { ToolContext } from "./context.ts";
 
-export function registerVoiceTools(server: McpServer): void {
+export function registerVoiceTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError, voice, agents }: ToolContext
+): void {
   server.registerTool(
     "discord_join_voice",
     {
@@ -37,7 +37,7 @@ export function registerVoiceTools(server: McpServer): void {
         }
         const voiceChannel = channel as VoiceBasedChannel;
         const guild = voiceChannel.guild;
-        const session = await joinVoice(guild, voiceChannel);
+        const session = await voice.join(guild, voiceChannel);
         return successResponse({
           success: true,
           channelId: session.channelId,
@@ -67,7 +67,7 @@ export function registerVoiceTools(server: McpServer): void {
     },
     async ({ guildId }) => {
       try {
-        const left = leaveVoice(guildId);
+        const left = voice.leave(guildId);
         if (!left) return formatError("Bot is not in a voice channel in this guild");
         return successResponse({ success: true });
       } catch (error) {
@@ -97,8 +97,8 @@ export function registerVoiceTools(server: McpServer): void {
     },
     async ({ guildId, text }) => {
       try {
-        const position = queueSpeech(guildId, text);
-        const status = getVoiceStatus(guildId);
+        const position = voice.speak(guildId, text);
+        const status = voice.status(guildId);
         return successResponse({
           queued: true,
           queuePosition: position,
@@ -129,7 +129,7 @@ export function registerVoiceTools(server: McpServer): void {
     },
     async ({ guildId }) => {
       try {
-        const status = getVoiceStatus(guildId);
+        const status = voice.status(guildId);
         if (!status) {
           return successResponse({ inVoice: false });
         }
@@ -214,7 +214,7 @@ export function registerVoiceTools(server: McpServer): void {
     },
     async ({ guildId, agentId, prompt, firstMessage, language }) => {
       try {
-        const result = await startConvAI(guildId, agentId, {
+        const result = await agents.start(guildId, agentId, {
           prompt,
           firstMessage,
           language,
@@ -249,7 +249,7 @@ export function registerVoiceTools(server: McpServer): void {
     },
     async ({ guildId }) => {
       try {
-        const stopped = await stopConvAI(guildId);
+        const stopped = agents.stop(guildId);
         if (!stopped) return formatError("No voice agent is running in this guild");
         return successResponse({ success: true, message: "Voice agent stopped." });
       } catch (error) {
@@ -275,7 +275,7 @@ export function registerVoiceTools(server: McpServer): void {
     },
     async ({ guildId }) => {
       try {
-        const status = getConvAISession(guildId);
+        const status = agents.status(guildId);
         if (!status) {
           return successResponse({ active: false });
         }

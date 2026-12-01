@@ -1,10 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse } from "../helpers.ts";
+import type { ToolContext } from "./context.ts";
 import type { TextBasedChannel } from "discord.js";
 
-export function registerReactionTools(server: McpServer): void {
+export function registerReactionTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError }: ToolContext
+): void {
   server.registerTool(
     "discord_add_reaction",
     {

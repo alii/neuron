@@ -1,0 +1,159 @@
+import { describe, expect, test } from "bun:test";
+import { EventEmitter } from "node:events";
+import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client, Events } from "discord.js";
+import { startApp } from "../src/app.ts";
+import { loadConfig } from "../src/config.ts";
+import { createDiscord } from "../src/discord/client.ts";
+import { createEventBuffer, type DiscordEvent } from "../src/events/buffer.ts";
+import { createVoiceAgents } from "../src/voice/agents.ts";
+import type { VoiceSession } from "../src/voice/sessions.ts";
+
+const config = loadConfig({ DISCORD_BOT_TOKEN: "x", ELEVENLABS_API_KEY: "x" }, "/nowhere");
+const event = (type: string): DiscordEvent => ({ type, timestamp: "now" });
+const any = () => true;
+
+function fakeClient(login: (client: Client) => Promise<string>): Client {
+  const client = new Client({ intents: [] });
+  client.login = () => login(client);
+  return client;
+}
+
+const logsIn = async (client: Client) => {
+  queueMicrotask(() => client.emit(Events.ClientReady, client as Client<true>));
+  return "x";
+};
+
+describe("event buffer", () => {
+  test("batches events without losing or repeating any", async () => {
+    using buffer = createEventBuffer();
+    const waiting = buffer.wait({ matches: any });
+    for (const type of ["a", "b", "c"]) buffer.push(event(type));
+    const { events } = await waiting;
+    expect(events.map((e) => e.type)).toEqual(["a", "b", "c"]);
+    await Bun.sleep(600);
+    buffer.push(event("d"));
+    expect(buffer.drain().map((e) => e.type)).toEqual(["d"]);
+  });
+
+  test("a cancelled wait takes nothing", async () => {
+    using buffer = createEventBuffer();
+    const cancel = new AbortController();
+    const waiting = buffer.wait({ matches: any, signal: cancel.signal });
+    buffer.push(event("a"));
+    cancel.abort();
+    expect((await waiting).events).toEqual([]);
+    expect(buffer.drain()).toHaveLength(1);
+  });
+
+  test("disposing ends waits", async () => {
+    const buffer = createEventBuffer();
+    const waiting = buffer.wait({ matches: any });
+    buffer[Symbol.dispose]();
+    expect((await waiting).timedOut).toBe(true);
+  });
+});
+
+describe("discord", () => {
+  test("tries again after a failed login", async () => {
+    const clients = [fakeClient(() => Promise.reject(new Error("no"))), fakeClient(logsIn)];
+    await using discord = createDiscord({
+      token: "x",
+      onReady: () => new DisposableStack(),
+      create: () => clients.shift()!,
+    });
+    await expect(discord.getClient()).rejects.toThrow("no");
+    await discord.getClient();
+  });
+
+  test("disposing ends a login that never finishes", async () => {
+    const discord = createDiscord({
+      token: "x",
+      onReady: () => new DisposableStack(),
+      create: () => fakeClient(() => new Promise(() => {})),
+    });
+    const connecting = discord.getClient().catch((e: Error) => e.message);
+    await discord[Symbol.asyncDispose]();
+    expect(await connecting).toContain("closed");
+    await expect(discord.getClient()).rejects.toThrow("closed");
+  });
+});
+
+test("the app takes every listener off when it stops", async () => {
+  const client = fakeClient(logsIn);
+  const count = () => client.listenerCount(Events.MessageCreate);
+  const [ours, theirs] = InMemoryTransport.createLinkedPair();
+  const app = await startApp({ config, transport: ours, createClient: () => client });
+  const mcp = new McpClient({ name: "test", version: "1" });
+  await mcp.connect(theirs);
+  expect((await mcp.listTools()).tools).toHaveLength(81);
+
+  const before = count();
+  await mcp.callTool({ name: "discord_get_guilds", arguments: {} });
+  expect(count()).toBe(before + 2);
+  await app[Symbol.asyncDispose]();
+  expect(count()).toBe(before);
+});
+
+test("two apps share nothing", () => {
+  using first = createEventBuffer();
+  using second = createEventBuffer();
+  first.push(event("a"));
+  expect(second.drain()).toEqual([]);
+});
+
+function fakeAgent(queue: unknown[] = []) {
+  const speaking = new EventEmitter();
+  const session = {
+    connection: { receiver: { speaking }, subscribe() {} },
+    player: {},
+    cleanups: new Set<() => void>(),
+  } as unknown as VoiceSession;
+  const format = { format: "pcm", sampleRate: 16000 };
+  let closed = 0;
+  const connection = {
+    conversationId: "c",
+    inputFormat: format,
+    outputFormat: format,
+    queue,
+    onMessage() {},
+    onDisconnect() {},
+    sendMessage() {},
+    close: () => closed++,
+  };
+  const buffer = createEventBuffer();
+  const agents = createVoiceAgents({
+    config,
+    voice: { get: () => session },
+    events: buffer,
+    connect: async () => connection as any,
+  });
+  return { agents, session, speaking, buffer, closed: () => closed };
+}
+
+describe("voice agents", () => {
+  test("leaving voice stops the agent and everything it started", async () => {
+    const { agents, session, speaking, closed } = fakeAgent();
+    await agents.start("1", "a", {});
+    expect(agents.status("1")?.active).toBe(true);
+    expect(speaking.listenerCount("start")).toBe(1);
+
+    for (const cleanup of [...session.cleanups]) cleanup();
+    expect(agents.status("1")).toBeNull();
+    expect(speaking.listenerCount("start")).toBe(0);
+    expect(session.cleanups.size).toBe(0);
+    expect(closed()).toBe(1);
+    expect(agents.stop("1")).toBe(false);
+  });
+
+  test("a call that ends straight away leaves nothing behind", async () => {
+    const { agents, closed, buffer } = fakeAgent([
+      { type: "agent_tool_response", agent_tool_response: { tool_name: "end_call" } },
+    ]);
+    await agents.start("1", "a", {});
+    expect(agents.status("1")).toBeNull();
+    expect(closed()).toBe(1);
+    expect(buffer.drain().map((e) => e.type)).toContain("voice_agent_disconnected");
+  });
+});

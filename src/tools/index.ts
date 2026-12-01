@@ -20,27 +20,32 @@ import { registerPollTools } from "./polls.ts";
 import { registerEmojiTools } from "./emojis.ts";
 import { registerModerationTools } from "./moderation.ts";
 import { registerPermissionTools } from "./permissions.ts";
+import type { ToolContext } from "./context.ts";
 
-export function registerAllTools(server: McpServer): void {
-  registerGuildTools(server);
-  registerMessageTools(server);
-  registerChannelTools(server);
-  registerThreadTools(server);
-  registerForumTools(server);
-  registerMemberTools(server);
-  registerRoleTools(server);
-  registerReactionTools(server);
-  registerWebhookTools(server);
-  registerEventTools(server);
-  registerInviteTools(server);
-  registerWaitTools(server);
-  registerVoiceTools(server);
-  registerImageTools(server);
-  registerAvatarTools(server);
-  registerFileTools(server);
-  registerSearchTools(server);
-  registerPollTools(server);
-  registerEmojiTools(server);
-  registerModerationTools(server);
-  registerPermissionTools(server);
+const registrations = [
+  registerGuildTools,
+  registerMessageTools,
+  registerChannelTools,
+  registerThreadTools,
+  registerForumTools,
+  registerMemberTools,
+  registerRoleTools,
+  registerReactionTools,
+  registerWebhookTools,
+  registerEventTools,
+  registerInviteTools,
+  registerWaitTools,
+  registerVoiceTools,
+  registerImageTools,
+  registerAvatarTools,
+  registerFileTools,
+  registerSearchTools,
+  registerPollTools,
+  registerEmojiTools,
+  registerModerationTools,
+  registerPermissionTools,
+] as const;
+
+export function registerAllTools(server: McpServer, context: ToolContext): void {
+  for (const register of registrations) register(server, context);
 }

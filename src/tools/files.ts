@@ -3,14 +3,16 @@ import { z } from "zod";
 import { AttachmentBuilder } from "discord.js";
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse } from "../helpers.ts";
+import type { ToolContext } from "./context.ts";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_TEXT_BYTES = 100 * 1024;
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
-export function registerFileTools(server: McpServer): void {
+export function registerFileTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError }: ToolContext
+): void {
   server.registerTool(
     "discord_send_file",
     {

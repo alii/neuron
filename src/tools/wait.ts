@@ -1,8 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse } from "../helpers.ts";
-import { drain, addWaiter, type DiscordEvent } from "../event-buffer.ts";
+import type { ToolContext } from "./context.ts";
+import type { DiscordEvent } from "../events/buffer.ts";
 
 function matchesFilter(
   event: DiscordEvent,
@@ -32,7 +31,10 @@ function matchesFilter(
   return true;
 }
 
-export function registerWaitTools(server: McpServer): void {
+export function registerWaitTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError, events }: ToolContext
+): void {
   server.registerTool(
     "discord_wait_for_events",
     {
@@ -91,88 +93,19 @@ export function registerWaitTools(server: McpServer): void {
         openWorldHint: true,
       },
     },
-    async ({ channelId, guildId, eventTypes, timeoutSeconds, includeBotMessages }) => {
+    async ({ channelId, guildId, eventTypes, timeoutSeconds, includeBotMessages }, { signal }) => {
       try {
-        // ensure Discord client is connected (lazy init)
+        // Make sure the bot is connected, or no events would come.
         await getDiscordClient();
-
-        // 1. drain everything buffered so far
-        const buffered = drain();
-        const matching = buffered.filter((e) =>
-          matchesFilter(e, channelId, guildId, eventTypes, includeBotMessages)
-        );
-
-        // if we already have events, return them immediately
-        if (matching.length > 0) {
-          return successResponse({
-            events: matching,
-            eventCount: matching.length,
-            fromBuffer: true,
-            timedOut: false,
-          });
-        }
-
-        // 2. nothing buffered -- wait for the next matching event
-        return await new Promise<{ content: { type: "text"; text: string }[] }>((resolve) => {
-          const collected: DiscordEvent[] = [];
-
-          const timer =
-            timeoutSeconds === undefined
-              ? undefined
-              : setTimeout(() => {
-                  removeWaiter();
-                  resolve(
-                    successResponse({
-                      events: collected,
-                      eventCount: collected.length,
-                      fromBuffer: false,
-                      timedOut: true,
-                    })
-                  );
-                }, timeoutSeconds * 1000);
-
-          const removeWaiter = addWaiter((event) => {
-            if (!matchesFilter(event, channelId, guildId, eventTypes, includeBotMessages)) return;
-            collected.push(event);
-
-            // batch: wait a short moment for more events to arrive together
-            // (e.g. someone sends 3 messages quickly)
-            setTimeout(() => {
-              if (collected.length > 0) {
-                clearTimeout(timer);
-                removeWaiter();
-                // also drain anything else that came in during the batch window
-                const extra = drain().filter((e) =>
-                  matchesFilter(e, channelId, guildId, eventTypes, includeBotMessages)
-                );
-                // dedupe by a simple check (events in collected are also in buffer)
-                const seen = new Set(
-                  collected.map(
-                    (e) =>
-                      `${e.type}:${e.timestamp}:${(e as any).messageId ?? (e as any).threadId ?? ""}`
-                  )
-                );
-                const deduped = [
-                  ...collected,
-                  ...extra.filter((e) => {
-                    const key = `${e.type}:${e.timestamp}:${(e as any).messageId ?? (e as any).threadId ?? ""}`;
-                    if (seen.has(key)) return false;
-                    seen.add(key);
-                    return true;
-                  }),
-                ];
-                resolve(
-                  successResponse({
-                    events: deduped,
-                    eventCount: deduped.length,
-                    fromBuffer: false,
-                    timedOut: false,
-                  })
-                );
-              }
-            }, 500);
-          });
+        const result = await events.wait({
+          matches: (event) =>
+            matchesFilter(event, channelId, guildId, eventTypes, includeBotMessages),
+          timeoutMs: timeoutSeconds === undefined ? undefined : timeoutSeconds * 1000,
+          signal,
         });
+        // Nobody is listening for the answer, so leave events for the next call.
+        if (signal.aborted) return { content: [] };
+        return successResponse({ ...result, eventCount: result.events.length });
       } catch (error) {
         return formatError(error);
       }

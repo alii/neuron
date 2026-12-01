@@ -1,12 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { AuditLogEvent } from "discord.js";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse } from "../helpers.ts";
+import type { ToolContext } from "./context.ts";
 
 const auditLogEvents = Object.keys(AuditLogEvent).filter((key) => Number.isNaN(Number(key)));
 
-export function registerModerationTools(server: McpServer): void {
+export function registerModerationTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError }: ToolContext
+): void {
   server.registerTool(
     "discord_get_bans",
     {

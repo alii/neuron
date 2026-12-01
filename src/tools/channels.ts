@@ -1,8 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { ChannelType } from "discord.js";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse } from "../helpers.ts";
+import type { ToolContext } from "./context.ts";
 
 function channelTypeToString(type: ChannelType): string {
   const map: Record<number, string> = {
@@ -19,7 +18,10 @@ function channelTypeToString(type: ChannelType): string {
   return map[type] ?? `unknown(${type})`;
 }
 
-export function registerChannelTools(server: McpServer): void {
+export function registerChannelTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError }: ToolContext
+): void {
   server.registerTool(
     "discord_get_channels",
     {

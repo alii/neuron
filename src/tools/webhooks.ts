@@ -1,10 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { WebhookClient, type TextChannel } from "discord.js";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse, embedSchema } from "../helpers.ts";
+import type { ToolContext } from "./context.ts";
+import { embedSchema } from "../mcp/schemas.ts";
 
-export function registerWebhookTools(server: McpServer): void {
+export function registerWebhookTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError }: ToolContext
+): void {
   server.registerTool(
     "discord_create_webhook",
     {

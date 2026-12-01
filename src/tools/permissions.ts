@@ -1,8 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { OverwriteType, PermissionsBitField } from "discord.js";
-import { getDiscordClient } from "../discord-client.ts";
-import { formatError, successResponse } from "../helpers.ts";
+import type { ToolContext } from "./context.ts";
 
 const permission = z.enum(
   Object.keys(PermissionsBitField.Flags) as [
@@ -12,7 +11,10 @@ const permission = z.enum(
 );
 const permissions = z.array(permission).default([]);
 
-export function registerPermissionTools(server: McpServer): void {
+export function registerPermissionTools(
+  server: McpServer,
+  { getDiscordClient, successResponse, formatError }: ToolContext
+): void {
   server.registerTool(
     "discord_get_channel_permissions",
     {
