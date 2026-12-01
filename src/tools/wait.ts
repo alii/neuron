@@ -98,7 +98,10 @@ export function registerWaitTools(
         const result = await events.wait({
           matches: (event) =>
             matchesFilter(event, channelId, guildId, eventTypes, includeBotMessages),
-          timeoutMs: timeoutSeconds === undefined ? undefined : timeoutSeconds * 1000,
+          limit:
+            timeoutSeconds === undefined
+              ? { kind: "forever" }
+              : { kind: "timeout", ms: timeoutSeconds * 1000 },
           signal,
         });
         // Nobody is listening for the answer, so leave events for the next call.

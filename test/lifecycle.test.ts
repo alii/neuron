@@ -13,6 +13,9 @@ import type { VoiceSession } from "../src/voice/sessions.ts";
 const config = loadConfig({ DISCORD_BOT_TOKEN: "x", ELEVENLABS_API_KEY: "x" }, "/nowhere");
 const event = (type: string): DiscordEvent => ({ type, timestamp: "now" });
 const any = () => true;
+const forever = { kind: "forever" } as const;
+const running = () => new AbortController().signal;
+const connectToAgent = () => Promise.reject(new Error("no agents here"));
 
 function fakeClient(login: (client: Client) => Promise<string>): Client {
   const client = new Client({ intents: [] });
@@ -28,7 +31,7 @@ const logsIn = async (client: Client) => {
 describe("event buffer", () => {
   test("batches events without losing or repeating any", async () => {
     using buffer = createEventBuffer();
-    const waiting = buffer.wait({ matches: any });
+    const waiting = buffer.wait({ matches: any, limit: forever, signal: running() });
     for (const type of ["a", "b", "c"]) buffer.push(event(type));
     const { events } = await waiting;
     expect(events.map((e) => e.type)).toEqual(["a", "b", "c"]);
@@ -40,7 +43,7 @@ describe("event buffer", () => {
   test("a cancelled wait takes nothing", async () => {
     using buffer = createEventBuffer();
     const cancel = new AbortController();
-    const waiting = buffer.wait({ matches: any, signal: cancel.signal });
+    const waiting = buffer.wait({ matches: any, limit: forever, signal: cancel.signal });
     buffer.push(event("a"));
     cancel.abort();
     expect((await waiting).events).toEqual([]);
@@ -49,20 +52,24 @@ describe("event buffer", () => {
 
   test("disposing ends waits", async () => {
     const buffer = createEventBuffer();
-    const waiting = buffer.wait({ matches: any });
+    const waiting = buffer.wait({ matches: any, limit: forever, signal: running() });
     buffer[Symbol.dispose]();
     expect((await waiting).timedOut).toBe(true);
   });
 });
-
-const running = () => new AbortController().signal;
 
 describe("login", () => {
   test("a bad token stops the app and closes the client", async () => {
     const client = fakeClient(() => Promise.reject(new Error("bad token")));
     const destroy = spyOn(client, "destroy");
     const [transport] = InMemoryTransport.createLinkedPair();
-    const start = startApp({ config, transport, signal: running(), createClient: () => client });
+    const start = startApp({
+      config,
+      transport,
+      signal: running(),
+      createClient: () => client,
+      connectToAgent,
+    });
     await expect(start).rejects.toThrow("bad token");
     expect(destroy).toHaveBeenCalled();
   });
@@ -70,7 +77,13 @@ describe("login", () => {
   test("a missing token says which variable to set", async () => {
     const [transport] = InMemoryTransport.createLinkedPair();
     const empty = loadConfig({}, "/nowhere");
-    const start = startApp({ config: empty, transport, signal: running() });
+    const start = startApp({
+      config: empty,
+      transport,
+      signal: running(),
+      createClient: () => new Client({ intents: [] }),
+      connectToAgent,
+    });
     await expect(start).rejects.toThrow("DISCORD_BOT_TOKEN");
   });
 
@@ -78,7 +91,7 @@ describe("login", () => {
     const stop = new AbortController();
     const client = fakeClient(() => new Promise(() => {}));
     const destroy = spyOn(client, "destroy");
-    const start = connectDiscord({ token: "x", signal: stop.signal, create: () => client });
+    const start = connectDiscord({ token: "x", signal: stop.signal, createClient: () => client });
     stop.abort(new Error("stopped"));
     await expect(start).rejects.toThrow("stopped");
     expect(destroy).toHaveBeenCalled();
@@ -94,6 +107,7 @@ test("the app takes every listener off when it stops", async () => {
     transport: ours,
     signal: running(),
     createClient: () => client,
+    connectToAgent,
   });
   const mcp = new McpClient({ name: "test", version: "1" });
   await mcp.connect(theirs);
@@ -138,7 +152,7 @@ function fakeAgent(queue: unknown[] = []) {
     config,
     voice: { get: () => session },
     events: buffer,
-    connect: async () => connection as any,
+    connectToAgent: async () => connection as any,
   });
   return { agents, cleanups, speaking, buffer, closed: () => closed };
 }

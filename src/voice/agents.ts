@@ -5,11 +5,11 @@ import { withEntry, withoutKey } from "../state/immutable.ts";
 import type { EventBuffer } from "../events/buffer.ts";
 import { handleAgentEvent, type AgentEventHandlers } from "./agent-events.ts";
 import {
-  connectToAgent,
   describeDisconnect,
   formatOf,
   onMessages,
   type AgentOverrides,
+  type ConnectToAgent,
 } from "./elevenlabs.ts";
 import { listenToUsers } from "./listening.ts";
 import { createPlayback } from "./playback.ts";
@@ -40,7 +40,7 @@ interface VoiceAgentsOptions {
   readonly config: Config;
   readonly voice: Pick<VoiceSessions, "get">;
   readonly events: Pick<EventBuffer, "push">;
-  readonly connect?: typeof connectToAgent;
+  readonly connectToAgent: ConnectToAgent;
 }
 
 // ElevenLabs hangs up after 60s without audio, so send a little silence.
@@ -125,7 +125,7 @@ export function createVoiceAgents({
   config,
   voice,
   events,
-  connect = connectToAgent,
+  connectToAgent,
 }: VoiceAgentsOptions): VoiceAgents {
   const agents = createCell<ReadonlyMap<string, Agent>>(new Map());
 
@@ -149,7 +149,7 @@ export function createVoiceAgents({
       const apiKey = required(config.elevenLabsApiKey, "ELEVENLABS_API_KEY");
       stop(guildId);
 
-      const connection = await connect(agentId, apiKey, overrides);
+      const connection = await connectToAgent(agentId, apiKey, overrides);
       // We may have left, or moved, while we were connecting.
       if (voice.get(guildId) !== session) {
         connection.close();

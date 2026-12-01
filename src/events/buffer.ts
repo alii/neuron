@@ -9,10 +9,12 @@ export interface DiscordEvent {
   readonly [key: string]: unknown;
 }
 
+type WaitLimit = { readonly kind: "forever" } | { readonly kind: "timeout"; readonly ms: number };
+
 interface WaitOptions {
   readonly matches: (event: DiscordEvent) => boolean;
-  readonly timeoutMs?: number;
-  readonly signal?: AbortSignal;
+  readonly limit: WaitLimit;
+  readonly signal: AbortSignal;
 }
 
 interface WaitResult {
@@ -45,8 +47,8 @@ export function createEventBuffer(): EventBuffer {
     return events;
   }
 
-  function wait({ matches, timeoutMs, signal }: WaitOptions): Promise<WaitResult> {
-    const stop = signal ? AbortSignal.any([signal, closing.signal]) : closing.signal;
+  function wait({ matches, limit, signal }: WaitOptions): Promise<WaitResult> {
+    const stop = AbortSignal.any([signal, closing.signal]);
     if (stop.aborted) return Promise.resolve({ events: [], fromBuffer: false, timedOut: true });
 
     const waiting = drain().filter(matches);
@@ -85,8 +87,8 @@ export function createEventBuffer(): EventBuffer {
     stop.addEventListener("abort", onStop, { once: true });
     stack.defer(() => stop.removeEventListener("abort", onStop));
 
-    if (timeoutMs !== undefined) {
-      after(timeoutMs, () => (collected.get().length === 0 ? finish([], true) : finishBatch()));
+    if (limit.kind === "timeout") {
+      after(limit.ms, () => (collected.get().length === 0 ? finish([], true) : finishBatch()));
     }
 
     return promise;

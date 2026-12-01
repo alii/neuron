@@ -18,14 +18,17 @@ async function safeText(res: Response): Promise<string> {
   }
 }
 
+type ImageMode =
+  | { readonly kind: "generate"; readonly quality: string | undefined }
+  /** If there's more than one image, they're combined as the prompt says. */
+  | { readonly kind: "edit"; readonly images: readonly Buffer[] };
+
 interface GenerateParams {
   readonly apiKey: string;
   readonly prompt: string;
   readonly model: string;
   readonly size: string;
-  readonly quality?: string;
-  /** Images to edit. If there's more than one, they're combined as the prompt says. */
-  readonly sourceBuffers?: readonly Buffer[];
+  readonly mode: ImageMode;
 }
 
 const MAX_ATTEMPTS = 4;
@@ -46,21 +49,21 @@ function editForm({ model, prompt, size }: GenerateParams, sources: readonly Buf
 }
 
 function request(params: GenerateParams): Promise<Response> {
-  const { apiKey, model, prompt, size, quality, sourceBuffers = [] } = params;
+  const { apiKey, model, prompt, size, mode } = params;
   const headers = { Authorization: `Bearer ${apiKey}` };
 
   // Don't set Content-Type for a form, because fetch adds the boundary.
-  if (sourceBuffers.length > 0) {
+  if (mode.kind === "edit") {
     return fetch(OPENAI_IMAGE_EDIT_ENDPOINT, {
       method: "POST",
       headers,
-      body: editForm(params, sourceBuffers),
+      body: editForm(params, mode.images),
     });
   }
   return fetch(OPENAI_IMAGE_ENDPOINT, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, prompt, size, n: 1, quality: quality || undefined }),
+    body: JSON.stringify({ model, prompt, size, n: 1, quality: mode.quality }),
   });
 }
 
@@ -74,13 +77,17 @@ async function readImage(res: Response): Promise<Buffer> {
 }
 
 /** Make or edit an image. It tries again on network errors, 429 and 5xx. */
-export async function generateImage(params: GenerateParams, attempt = 1): Promise<Buffer> {
+export function generateImage(params: GenerateParams): Promise<Buffer> {
+  return tryImage(params, 1);
+}
+
+async function tryImage(params: GenerateParams, attempt: number): Promise<Buffer> {
   const retry = async (error: unknown): Promise<Buffer> => {
     if (attempt >= MAX_ATTEMPTS) {
       throw error instanceof Error ? error : new Error("Image generation failed after retries");
     }
     await sleep(backoffMs(attempt));
-    return generateImage(params, attempt + 1);
+    return tryImage(params, attempt + 1);
   };
 
   const res = await request(params).catch((error: unknown) => ({ error }));

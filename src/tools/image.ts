@@ -126,8 +126,10 @@ export function registerImageTools(
           prompt,
           model,
           size,
-          quality,
-          sourceBuffers: sourceBuffers.length > 0 ? sourceBuffers : undefined,
+          mode:
+            sourceBuffers.length > 0
+              ? { kind: "edit", images: sourceBuffers }
+              : { kind: "generate", quality },
         });
         const filename = `image-${Date.now()}.png`;
 

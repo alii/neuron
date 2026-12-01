@@ -9,6 +9,7 @@ import { sendNotifications } from "./events/notifications.ts";
 import { createResponder } from "./mcp/respond.ts";
 import { registerAllTools } from "./tools/index.ts";
 import { createVoiceAgents } from "./voice/agents.ts";
+import type { ConnectToAgent } from "./voice/elevenlabs.ts";
 import { createVoiceSessions } from "./voice/sessions.ts";
 
 interface AppOptions {
@@ -16,7 +17,8 @@ interface AppOptions {
   readonly transport: Transport;
   /** Stops the app from starting, if it hasn't yet. */
   readonly signal: AbortSignal;
-  readonly createClient?: () => Client;
+  readonly createClient: () => Client;
+  readonly connectToAgent: ConnectToAgent;
 }
 
 /** Start everything. Disposing the app stops it all again, newest first. */
@@ -25,6 +27,7 @@ export async function startApp({
   transport,
   signal,
   createClient,
+  connectToAgent,
 }: AppOptions): Promise<AsyncDisposable> {
   await using stack = new AsyncDisposableStack();
 
@@ -40,7 +43,7 @@ export async function startApp({
     await connectDiscord({
       token: required(config.discordToken, "DISCORD_BOT_TOKEN"),
       signal,
-      create: createClient,
+      createClient,
     }),
     (current) => current.destroy()
   );
@@ -48,7 +51,7 @@ export async function startApp({
   stack.use(sendNotifications(client, server));
 
   const voice = stack.use(createVoiceSessions(config));
-  const agents = stack.use(createVoiceAgents({ config, voice, events }));
+  const agents = stack.use(createVoiceAgents({ config, voice, events, connectToAgent }));
 
   registerAllTools(server, {
     ...createResponder(events),

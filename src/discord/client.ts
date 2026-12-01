@@ -1,6 +1,6 @@
 import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
 
-function createClient(): Client {
+export function createClient(): Client {
   return new Client({
     intents: [
       GatewayIntentBits.Guilds,
@@ -27,17 +27,17 @@ interface ConnectOptions {
   readonly token: string;
   /** Stops a login that's still going. */
   readonly signal: AbortSignal;
-  readonly create?: () => Client;
+  readonly createClient: () => Client;
 }
 
 /** Log in, and wait until Discord says we're ready. */
 export async function connectDiscord({
   token,
   signal,
-  create = createClient,
+  createClient,
 }: ConnectOptions): Promise<Client> {
   signal.throwIfAborted();
-  const client = create();
+  const client = createClient();
   const stack = new DisposableStack();
 
   const stopped = Promise.withResolvers<never>();

@@ -15,6 +15,8 @@ async function getSignedUrl(agentId: string, apiKey: string): Promise<string> {
   return data.signed_url;
 }
 
+export type ConnectToAgent = typeof connectToAgent;
+
 export async function connectToAgent(
   agentId: string,
   apiKey: string,
