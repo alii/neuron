@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 
 export function registerMemberTools(
@@ -106,8 +107,7 @@ export function registerMemberTools(
         const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
 
-        const options: Record<string, unknown> = { limit };
-        if (query) options.query = query;
+        const options = compact({ limit, query: query || undefined });
 
         const members = await guild.members.fetch(options);
         return successResponse(
@@ -154,9 +154,10 @@ export function registerMemberTools(
       try {
         const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
-        const options: Record<string, unknown> = {};
-        if (reason) options.reason = reason;
-        if (deleteMessageSeconds) options.deleteMessageSeconds = deleteMessageSeconds;
+        const options = compact({
+          reason: reason || undefined,
+          deleteMessageSeconds: deleteMessageSeconds || undefined,
+        });
         await guild.members.ban(userId, options);
         return successResponse({ success: true, bannedUserId: userId });
       } catch (error) {

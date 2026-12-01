@@ -40,23 +40,20 @@ export function registerThreadTools(
         const channel = await client.channels.fetch(channelId);
         if (!channel) return formatError("Channel not found");
 
-        let thread: ThreadChannel;
-
-        if (messageId && channel.isTextBased() && "messages" in channel) {
-          const message = await (channel as TextChannel).messages.fetch(messageId);
-          thread = await message.startThread({
-            name,
-            autoArchiveDuration: autoArchiveDuration as any,
-          });
-        } else if ("threads" in channel) {
-          thread = await (channel as TextChannel).threads.create({
+        const start = async (): Promise<ThreadChannel | undefined> => {
+          if (messageId && channel.isTextBased() && "messages" in channel) {
+            const message = await (channel as TextChannel).messages.fetch(messageId);
+            return message.startThread({ name, autoArchiveDuration: autoArchiveDuration as any });
+          }
+          if (!("threads" in channel)) return undefined;
+          return (channel as TextChannel).threads.create({
             name,
             type: (type as any) ?? ChannelType.PublicThread,
             autoArchiveDuration: autoArchiveDuration as any,
           });
-        } else {
-          return formatError("This channel does not support threads");
-        }
+        };
+        const thread = await start();
+        if (!thread) return formatError("This channel does not support threads");
 
         return successResponse({
           threadId: thread.id,

@@ -6,6 +6,7 @@ import { writeFile } from "node:fs/promises";
 import { required } from "../config.ts";
 import { generateImage } from "../images/openai.ts";
 import { resolveAvatar, resolveFile, resolveUrl } from "../images/sources.ts";
+import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 
 export function registerImageTools(
@@ -139,8 +140,10 @@ export function registerImageTools(
             return formatError("Channel not found or is not a text channel");
 
           const attachment = new AttachmentBuilder(image, { name: filename });
-          const options: Record<string, unknown> = { files: [attachment] };
-          if (replyToMessageId) options.reply = { messageReference: replyToMessageId };
+          const options = compact({
+            files: [attachment],
+            reply: replyToMessageId ? { messageReference: replyToMessageId } : undefined,
+          });
 
           const msg = await channel.send(options);
           return successResponse({

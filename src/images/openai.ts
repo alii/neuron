@@ -19,106 +19,75 @@ async function safeText(res: Response): Promise<string> {
 }
 
 interface GenerateParams {
-  apiKey: string;
-  prompt: string;
-  model: string;
-  size: string;
-  quality?: string;
-  // When provided, the image EDIT endpoint is used with these images as input.
-  // One image → edits that image; multiple → combined per the prompt.
-  sourceBuffers?: Buffer[];
+  readonly apiKey: string;
+  readonly prompt: string;
+  readonly model: string;
+  readonly size: string;
+  readonly quality?: string;
+  /** Images to edit. If there's more than one, they're combined as the prompt says. */
+  readonly sourceBuffers?: readonly Buffer[];
 }
 
-// Calls OpenAI's image API and returns the resulting image bytes.
-// When sourceBuffers is set, the EDIT endpoint is used (multipart form);
-// otherwise the GENERATIONS endpoint is used (JSON body). Both retry on
-// 429 / 5xx with exponential backoff; client errors fail fast.
-// gpt-image-* models return base64; dall-e-* generations may return a URL.
-// With 2+ source images, all are passed via the `image[]` form field and
-// the model combines them according to the prompt.
-export async function generateImage(params: GenerateParams): Promise<Buffer> {
-  const { apiKey } = params;
-  const sources = params.sourceBuffers ?? [];
-  const isEdit = sources.length > 0;
+const MAX_ATTEMPTS = 4;
 
-  const maxAttempts = 4;
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    let res: Response;
-    try {
-      if (isEdit) {
-        // Rebuild the FormData on each attempt since the body stream is consumed.
-        const form = new FormData();
-        form.append("model", params.model);
-        if (sources.length === 1) {
-          // Single image: use the singular `image` field (back-compat).
-          const blob = new Blob([new Uint8Array(sources[0] as Buffer)], {
-            type: "image/png",
-          });
-          form.append("image", blob, "source.png");
-        } else {
-          // Multiple reference images: pass each via `image[]`. The model
-          // combines them as described by the prompt.
-          sources.forEach((buf, i) => {
-            const blob = new Blob([new Uint8Array(buf)], { type: "image/png" });
-            form.append("image[]", blob, `source-${i + 1}.png`);
-          });
-        }
-        form.append("prompt", params.prompt);
-        form.append("size", params.size);
-        form.append("n", "1");
-        // Do NOT set Content-Type manually; fetch sets the multipart boundary.
-        res = await fetch(OPENAI_IMAGE_EDIT_ENDPOINT, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: form,
-        });
-      } else {
-        const body: Record<string, unknown> = {
-          model: params.model,
-          prompt: params.prompt,
-          size: params.size,
-          n: 1,
-        };
-        if (params.quality) body.quality = params.quality;
-        res = await fetch(OPENAI_IMAGE_ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify(body),
-        });
-      }
-    } catch (err) {
-      lastError = err;
-      if (attempt < maxAttempts) await sleep(backoffMs(attempt));
-      continue;
-    }
+function editForm({ model, prompt, size }: GenerateParams, sources: readonly Buffer[]): FormData {
+  const form = new FormData();
+  form.append("model", model);
+  // One image goes in `image`. More than one go in `image[]`.
+  sources.forEach((source, i) => {
+    const blob = new Blob([new Uint8Array(source)], { type: "image/png" });
+    if (sources.length === 1) form.append("image", blob, "source.png");
+    else form.append("image[]", blob, `source-${i + 1}.png`);
+  });
+  form.append("prompt", prompt);
+  form.append("size", size);
+  form.append("n", "1");
+  return form;
+}
 
-    if (res.ok) {
-      const json = (await res.json()) as {
-        data?: { b64_json?: string; url?: string }[];
-      };
-      const first = json.data?.[0];
-      if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
-      if (first?.url) {
-        const imgRes = await fetch(first.url);
-        return Buffer.from(await imgRes.arrayBuffer());
-      }
-      throw new Error("OpenAI returned no image data");
-    }
+function request(params: GenerateParams): Promise<Response> {
+  const { apiKey, model, prompt, size, quality, sourceBuffers = [] } = params;
+  const headers = { Authorization: `Bearer ${apiKey}` };
 
-    if (res.status === 429 || res.status >= 500) {
-      lastError = new Error(`OpenAI API ${res.status}: ${await safeText(res)}`);
-      if (attempt < maxAttempts) await sleep(backoffMs(attempt));
-      continue;
-    }
-
-    throw new Error(`OpenAI API ${res.status}: ${await safeText(res)}`);
+  // Don't set Content-Type for a form, because fetch adds the boundary.
+  if (sourceBuffers.length > 0) {
+    return fetch(OPENAI_IMAGE_EDIT_ENDPOINT, {
+      method: "POST",
+      headers,
+      body: editForm(params, sourceBuffers),
+    });
   }
+  return fetch(OPENAI_IMAGE_ENDPOINT, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ model, prompt, size, n: 1, quality: quality || undefined }),
+  });
+}
 
-  throw lastError instanceof Error ? lastError : new Error("Image generation failed after retries");
+// gpt-image-* models return base64; dall-e-* generations may return a URL.
+async function readImage(res: Response): Promise<Buffer> {
+  const json = (await res.json()) as { data?: { b64_json?: string; url?: string }[] };
+  const first = json.data?.[0];
+  if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
+  if (first?.url) return Buffer.from(await (await fetch(first.url)).arrayBuffer());
+  throw new Error("OpenAI returned no image data");
+}
+
+/** Make or edit an image. It tries again on network errors, 429 and 5xx. */
+export async function generateImage(params: GenerateParams, attempt = 1): Promise<Buffer> {
+  const retry = async (error: unknown): Promise<Buffer> => {
+    if (attempt >= MAX_ATTEMPTS) {
+      throw error instanceof Error ? error : new Error("Image generation failed after retries");
+    }
+    await sleep(backoffMs(attempt));
+    return generateImage(params, attempt + 1);
+  };
+
+  const res = await request(params).catch((error: unknown) => ({ error }));
+  if ("error" in res && !(res instanceof Response)) return retry(res.error);
+  if (res.ok) return readImage(res);
+
+  const error = new Error(`OpenAI API ${res.status}: ${await safeText(res)}`);
+  if (res.status === 429 || res.status >= 500) return retry(error);
+  throw error;
 }

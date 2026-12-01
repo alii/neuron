@@ -9,17 +9,25 @@ import {
 } from "@discordjs/voice";
 import type { Guild, VoiceBasedChannel } from "discord.js";
 import type { Config } from "../config.ts";
+import { createCell, type Cell } from "../state/cell.ts";
+import { withEntry, withoutItem, withoutKey } from "../state/immutable.ts";
 import { createSpeaker } from "./speech.ts";
+
+interface SessionState {
+  readonly queue: readonly string[];
+  readonly speaking: boolean;
+  /** What has to stop before we leave. */
+  readonly cleanups: readonly (() => void)[];
+}
 
 export interface VoiceSession {
   readonly connection: VoiceConnection;
   readonly player: AudioPlayer;
   readonly guildId: string;
   readonly channelId: string;
-  /** What has to stop before we leave. */
-  readonly cleanups: Set<() => void>;
-  readonly queue: string[];
-  speaking: boolean;
+  readonly state: Cell<SessionState>;
+  /** Run something before we leave. Call what it gives back to take it off again. */
+  readonly onLeave: (cleanup: () => void) => () => void;
 }
 
 export interface VoiceSessions extends Disposable {
@@ -64,34 +72,34 @@ function destroy(connection: VoiceConnection): void {
 }
 
 export function createVoiceSessions(config: Config): VoiceSessions {
-  const sessions = new Map<string, VoiceSession>();
+  const sessions = createCell<ReadonlyMap<string, VoiceSession>>(new Map());
   const speakNow = createSpeaker(config);
   const closing = new AbortController();
 
-  const isCurrent = (session: VoiceSession) => sessions.get(session.guildId) === session;
+  const isCurrent = (session: VoiceSession) => sessions.get().get(session.guildId) === session;
 
   async function processQueue(session: VoiceSession): Promise<void> {
-    if (!isCurrent(session) || session.speaking) return;
-    const text = session.queue.shift();
-    if (text === undefined) return;
+    const { queue, speaking } = session.state.get();
+    const [text, ...rest] = queue;
+    if (!isCurrent(session) || speaking || text === undefined) return;
 
-    session.speaking = true;
+    session.state.update((now) => ({ ...now, queue: rest, speaking: true }));
     try {
       await speakNow(session, text);
     } catch (error) {
       console.error("TTS playback error:", error);
-      session.speaking = false;
+      session.state.update((now) => ({ ...now, speaking: false }));
       void processQueue(session);
     }
   }
 
   function leave(guildId: string): boolean {
-    const session = sessions.get(guildId);
+    const session = sessions.get().get(guildId);
     if (!session) return false;
     // Take it out first, or stopping the player would play what's next.
-    sessions.delete(guildId);
-    for (const cleanup of [...session.cleanups]) cleanup();
-    session.queue.length = 0;
+    sessions.update((now) => withoutKey(now, guildId));
+    for (const cleanup of session.state.get().cleanups) cleanup();
+    session.state.update((now) => ({ ...now, queue: [] }));
     session.player.stop(true);
     destroy(session.connection);
     console.error(`Left voice in guild ${guildId}`);
@@ -108,55 +116,64 @@ export function createVoiceSessions(config: Config): VoiceSessions {
     }
     // Someone else may have joined this guild while we were connecting. They
     // share our connection, so only drop their session, and let ours take over.
-    sessions.get(guild.id)?.cleanups.forEach((cleanup) => cleanup());
+    sessions
+      .get()
+      .get(guild.id)
+      ?.state.get()
+      .cleanups.forEach((cleanup) => cleanup());
 
     const player = createAudioPlayer();
     connection.subscribe(player);
     player.on("error", (error) => console.error("Audio player error:", error));
 
+    const state = createCell<SessionState>({ queue: [], speaking: false, cleanups: [] });
     const session: VoiceSession = {
       connection,
       player,
       guildId: guild.id,
       channelId: channel.id,
-      cleanups: new Set(),
-      queue: [],
-      speaking: false,
+      state,
+      onLeave(cleanup) {
+        state.update((now) => ({ ...now, cleanups: [...now.cleanups, cleanup] }));
+        return () =>
+          void state.update((now) => ({ ...now, cleanups: withoutItem(now.cleanups, cleanup) }));
+      },
     };
     player.on(AudioPlayerStatus.Idle, () => {
-      session.speaking = false;
+      state.update((now) => ({ ...now, speaking: false }));
       void processQueue(session);
     });
 
-    sessions.set(guild.id, session);
+    sessions.update((now) => withEntry(now, guild.id, session));
     console.error(`Joined voice channel ${channel.name} in ${guild.name}`);
     return session;
   }
 
   return {
-    get: (guildId) => sessions.get(guildId),
+    get: (guildId) => sessions.get().get(guildId),
     join,
     leave,
     speak(guildId, text) {
-      const session = sessions.get(guildId);
+      const session = sessions.get().get(guildId);
       if (!session) throw new Error("Bot is not in a voice channel in this guild");
-      session.queue.push(text);
-      const position = session.queue.length;
+      const position = session.state.update((now) => ({ ...now, queue: [...now.queue, text] }))
+        .queue.length;
       void processQueue(session);
       return position;
     },
     status(guildId) {
-      const session = sessions.get(guildId);
+      const session = sessions.get().get(guildId);
       if (!session) return null;
+      const { speaking, queue } = session.state.get();
       return {
         channelId: session.channelId,
-        speaking: session.speaking,
-        queueLength: session.queue.length,
+        speaking,
+        queueLength: queue.length,
       };
     },
     [Symbol.dispose]() {
       closing.abort(new Error("Voice is closed"));
-      for (const guildId of [...sessions.keys()]) leave(guildId);
+      for (const guildId of sessions.get().keys()) leave(guildId);
     },
   };
 }

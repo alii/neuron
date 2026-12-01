@@ -19,9 +19,9 @@ export default tseslint.config(
     files: ["src/**/*.ts"],
     plugins: { functional },
     rules: {
-      // A let inside a function is that function's own. One outside is a global.
-      "functional/no-let": ["error", { allowInFunctions: true }],
+      // Things that change go in a cell, from src/state/cell.ts.
       "functional/no-classes": "error",
+      "functional/no-let": "error",
       "functional/no-this-expressions": "error",
       "no-restricted-syntax": [
         "error",
@@ -36,5 +36,6 @@ export default tseslint.config(
       "no-restricted-imports": ["error", { paths: ["process", "node:process"] }],
     },
   },
-  { files: ["src/index.ts"], rules: { "no-restricted-globals": "off" } }
+  { files: ["src/index.ts"], rules: { "no-restricted-globals": "off" } },
+  { files: ["src/state/cell.ts"], rules: { "functional/no-let": "off" } }
 );

@@ -1,4 +1,5 @@
 import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
+import { createCell } from "../state/cell.ts";
 import { required } from "../config.ts";
 
 function createClient(): Client {
@@ -36,17 +37,21 @@ interface DiscordOptions {
   readonly create?: () => Client;
 }
 
+interface State {
+  readonly connecting?: Promise<Client>;
+  readonly client?: Client;
+  readonly listeners?: Disposable;
+}
+
 export function createDiscord({ token, onReady, create = createClient }: DiscordOptions): Discord {
   const closing = new AbortController();
-  let connecting: Promise<Client> | undefined;
-  let current: Client | undefined;
-  let listeners: Disposable | undefined;
+  const state = createCell<State>({});
 
   async function connect(): Promise<Client> {
     closing.signal.throwIfAborted();
     const botToken = required(token, "DISCORD_BOT_TOKEN");
     const client = create();
-    current = client;
+    state.update((now) => ({ ...now, client }));
 
     const closed = Promise.withResolvers<never>();
     const onClose = () => closed.reject(new Error("The Discord connection is closed"));
@@ -60,7 +65,8 @@ export function createDiscord({ token, onReady, create = createClient }: Discord
     try {
       await Promise.race([client.login(botToken), closed.promise]);
       await Promise.race([ready.promise, closed.promise]);
-      listeners = onReady(client);
+      const listeners = onReady(client);
+      state.update((now) => ({ ...now, listeners }));
       console.error(`Discord bot logged in as ${client.user?.tag}`);
       return client;
     } catch (error) {
@@ -73,20 +79,22 @@ export function createDiscord({ token, onReady, create = createClient }: Discord
 
   return {
     getClient() {
+      const pending = state.get().connecting;
+      if (pending) return pending;
       // Forget a failed login so the next call can try again.
-      connecting ??= connect().catch((error: unknown) => {
-        connecting = undefined;
+      const connecting = connect().catch((error: unknown) => {
+        state.update(() => ({}));
         throw error;
       });
+      state.update((now) => ({ ...now, connecting }));
       return connecting;
     },
     async [Symbol.asyncDispose]() {
       closing.abort(new Error("The Discord connection is closed"));
+      const { listeners, client } = state.get();
+      state.update(() => ({}));
       listeners?.[Symbol.dispose]();
-      listeners = undefined;
-      await current?.destroy();
-      current = undefined;
-      connecting = undefined;
+      await client?.destroy();
     },
   };
 }

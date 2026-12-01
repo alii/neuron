@@ -1,8 +1,8 @@
 import type { EventBuffer } from "../events/buffer.ts";
 
 interface TextContent {
-  type: "text";
-  text: string;
+  readonly type: "text";
+  readonly text: string;
 }
 
 function describeError(error: unknown): string {
@@ -41,4 +41,4 @@ export function createResponder(events: Pick<EventBuffer, "drain">) {
   };
 }
 
-export type Responder = ReturnType<typeof createResponder>;
+export type Responder = Readonly<ReturnType<typeof createResponder>>;

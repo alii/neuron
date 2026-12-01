@@ -5,6 +5,7 @@ import {
   GuildScheduledEventPrivacyLevel,
   GuildScheduledEventStatus,
 } from "discord.js";
+import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 
 export function registerEventTools(
@@ -50,17 +51,16 @@ export function registerEventTools(
         const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
 
-        const options: Record<string, unknown> = {
+        const options = compact({
           name,
           scheduledStartTime: new Date(startTime),
           privacyLevel: GuildScheduledEventPrivacyLevel.GuildOnly,
           entityType: entityType as GuildScheduledEventEntityType,
-        };
-
-        if (endTime) options.scheduledEndTime = new Date(endTime);
-        if (channelId) options.channel = channelId;
-        if (location) options.entityMetadata = { location };
-        if (description) options.description = description;
+          scheduledEndTime: endTime ? new Date(endTime) : undefined,
+          channel: channelId || undefined,
+          entityMetadata: location ? { location } : undefined,
+          description: description || undefined,
+        });
 
         const event = await guild.scheduledEvents.create(options as any);
         return successResponse({
@@ -181,13 +181,14 @@ export function registerEventTools(
           completed: GuildScheduledEventStatus.Completed,
           canceled: GuildScheduledEventStatus.Canceled,
         } as const;
-        const options: Record<string, unknown> = {};
-        if (name !== undefined) options.name = name;
-        if (description !== undefined) options.description = description;
-        if (startTime) options.scheduledStartTime = new Date(startTime);
-        if (endTime) options.scheduledEndTime = new Date(endTime);
-        if (location !== undefined) options.entityMetadata = { location };
-        if (status) options.status = statuses[status];
+        const options = compact({
+          name,
+          description,
+          scheduledStartTime: startTime ? new Date(startTime) : undefined,
+          scheduledEndTime: endTime ? new Date(endTime) : undefined,
+          entityMetadata: location !== undefined ? { location } : undefined,
+          status: status ? statuses[status] : undefined,
+        });
         if (Object.keys(options).length === 0)
           return formatError("Give at least one field to change");
         const event = await guild.scheduledEvents.edit(eventId, options as any);

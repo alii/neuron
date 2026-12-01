@@ -1,5 +1,7 @@
 import type { WebSocketConnection } from "@elevenlabs/client";
 import { required, type Config } from "../config.ts";
+import { createCell } from "../state/cell.ts";
+import { withEntry, withoutKey } from "../state/immutable.ts";
 import type { EventBuffer } from "../events/buffer.ts";
 import { handleAgentEvent, type AgentEventHandlers } from "./agent-events.ts";
 import {
@@ -53,7 +55,7 @@ function runAgent(
   onStopped: () => void
 ): Agent {
   const stack = new DisposableStack();
-  let interruptedAt = 0;
+  const interruptedAt = createCell(0);
 
   const stop = () => stack.dispose();
   const send = (message: object) => {
@@ -81,8 +83,7 @@ function runAgent(
   }, SILENCE_EVERY_MS);
   stack.defer(() => clearInterval(timer));
 
-  session.cleanups.add(stop);
-  stack.defer(() => void session.cleanups.delete(stop));
+  stack.defer(session.onLeave(stop));
 
   connection.onDisconnect((details) => {
     const info = describeDisconnect(details);
@@ -96,11 +97,11 @@ function runAgent(
     handleAgentEvent(event, {
       onAudio(audio, eventId) {
         // Skip audio from before the last interruption.
-        if (eventId <= interruptedAt) return;
+        if (eventId <= interruptedAt.get()) return;
         playback.write(upsampleToDiscord(audio, connection.outputFormat.sampleRate));
       },
       onInterruption(eventId) {
-        interruptedAt = eventId;
+        interruptedAt.update(() => eventId);
         playback.interrupt();
       },
       onPing: (event_id) => send({ type: "pong", event_id }),
@@ -126,12 +127,14 @@ export function createVoiceAgents({
   events,
   connect = connectToAgent,
 }: VoiceAgentsOptions): VoiceAgents {
-  const agents = new Map<string, Agent>();
+  const agents = createCell<ReadonlyMap<string, Agent>>(new Map());
+
+  const forget = (guildId: string) => void agents.update((now) => withoutKey(now, guildId));
 
   function stop(guildId: string): boolean {
-    const agent = agents.get(guildId);
+    const agent = agents.get().get(guildId);
     if (!agent) return false;
-    agents.delete(guildId);
+    forget(guildId);
     agent.stop();
     console.error(`ConvAI: session stopped for guild ${guildId}`);
     return true;
@@ -162,20 +165,20 @@ export function createVoiceAgents({
         outputFormat: formatOf(connection.outputFormat),
       });
 
-      let ended = false;
+      const ended = new AbortController();
       const agent = runAgent(agentId, connection, session, report, () => {
-        ended = true;
+        ended.abort();
         // Nothing else is added before the old one stops, so this one is ours.
-        agents.delete(guildId);
+        forget(guildId);
       });
       // A queued message can end the call before we get here.
-      if (!ended) agents.set(guildId, agent);
+      if (!ended.signal.aborted) agents.update((now) => withEntry(now, guildId, agent));
       return { conversationId: connection.conversationId };
     },
     stop,
-    status: (guildId) => agents.get(guildId)?.status() ?? null,
+    status: (guildId) => agents.get().get(guildId)?.status() ?? null,
     [Symbol.dispose]() {
-      for (const guildId of [...agents.keys()]) stop(guildId);
+      for (const guildId of agents.get().keys()) stop(guildId);
     },
   };
 }

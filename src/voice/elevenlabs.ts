@@ -38,7 +38,7 @@ export async function connectToAgent(
   return connection;
 }
 
-/** Get every message, with the ones the SDK queued before anyone was listening. */
+/** Get every message. The SDK also hands over what it queued before we were listening. */
 export function onMessages(
   connection: WebSocketConnection,
   handle: (event: IncomingSocketEvent) => void
@@ -51,9 +51,6 @@ export function onMessages(
     }
   };
   connection.onMessage(safely);
-
-  const { queue } = connection as unknown as { queue?: IncomingSocketEvent[] };
-  if (Array.isArray(queue)) queue.splice(0).forEach(safely);
 }
 
 /** What we can say about why the connection closed. */

@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { ChannelType, type Message } from "discord.js";
+import { ChannelType, type Message, type MessagePin } from "discord.js";
+import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 import { embedSchema } from "../mcp/schemas.ts";
 
@@ -51,9 +52,11 @@ export function registerMessageTools(
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
 
-        const options: Record<string, unknown> = { content };
-        if (embeds) options.embeds = embeds;
-        if (replyToMessageId) options.reply = { messageReference: replyToMessageId };
+        const options = compact({
+          content,
+          embeds: embeds || undefined,
+          reply: replyToMessageId ? { messageReference: replyToMessageId } : undefined,
+        });
 
         const msg = await channel.send(options);
         return successResponse({ messageId: msg.id, url: msg.url });
@@ -89,9 +92,7 @@ export function registerMessageTools(
           return formatError("Channel not found or is not a text channel");
 
         const message = await channel.messages.fetch(messageId);
-        const options: Record<string, unknown> = {};
-        if (content !== undefined) options.content = content;
-        if (embeds !== undefined) options.embeds = embeds;
+        const options = compact({ content: content, embeds: embeds });
 
         const edited = await message.edit(options);
         return successResponse({ messageId: edited.id, url: edited.url });
@@ -165,9 +166,7 @@ export function registerMessageTools(
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
 
-        const options: Record<string, unknown> = { limit };
-        if (before) options.before = before;
-        if (after) options.after = after;
+        const options = compact({ limit, before: before || undefined, after: after || undefined });
 
         const messages = await channel.messages.fetch(options);
         return successResponse(messages.map(serializeMessage));
@@ -290,14 +289,13 @@ export function registerMessageTools(
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
-        const pinned: Message[] = [];
-        let before: Date | undefined;
-        while (true) {
+        const fetchAll = async (before?: Date): Promise<readonly Message[]> => {
           const page = await channel.messages.fetchPins({ before });
-          for (const pin of page.items) pinned.push(pin.message);
-          before = page.items.at(-1)?.pinnedAt;
-          if (!page.hasMore || !before) break;
-        }
+          const messages = page.items.map((pin: MessagePin) => pin.message);
+          const last = page.items.at(-1)?.pinnedAt;
+          return page.hasMore && last ? [...messages, ...(await fetchAll(last))] : messages;
+        };
+        const pinned = await fetchAll();
         return successResponse(pinned.map(serializeMessage));
       } catch (error) {
         return formatError(error);

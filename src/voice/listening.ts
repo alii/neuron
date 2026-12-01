@@ -1,5 +1,7 @@
 import { EndBehaviorType, type VoiceConnection } from "@discordjs/voice";
 import { opus } from "prism-media";
+import { createCell } from "../state/cell.ts";
+import { withEntry, withoutKey } from "../state/immutable.ts";
 import { downsampleFromDiscord } from "./resample.ts";
 
 interface Listening extends Disposable {
@@ -13,10 +15,10 @@ export function listenToUsers(
   sampleRate: number,
   onAudio: (base64: string) => void
 ): Listening {
-  const users = new Map<string, () => void>();
+  const users = createCell<ReadonlyMap<string, () => void>>(new Map());
 
   function onStart(userId: string): void {
-    if (users.has(userId)) return;
+    if (users.get().has(userId)) return;
     console.error(`ConvAI: user ${userId} started speaking, subscribing...`);
 
     const input = receiver.subscribe(userId, {
@@ -25,12 +27,12 @@ export function listenToUsers(
     const decoder = new opus.Decoder({ rate: 48000, channels: 2, frameSize: 960 });
 
     const stop = () => {
-      if (users.get(userId) !== stop) return;
-      users.delete(userId);
+      if (users.get().get(userId) !== stop) return;
+      users.update((now) => withoutKey(now, userId));
       input.destroy();
       decoder.destroy();
     };
-    users.set(userId, stop);
+    users.update((now) => withEntry(now, userId, stop));
 
     decoder.on("data", (pcm: Buffer) => {
       const audio = downsampleFromDiscord(pcm, sampleRate);
@@ -49,10 +51,10 @@ export function listenToUsers(
   receiver.speaking.on("start", onStart);
 
   return {
-    count: () => users.size,
+    count: () => users.get().size,
     [Symbol.dispose]() {
       receiver.speaking.off("start", onStart);
-      for (const stop of [...users.values()]) stop();
+      for (const stop of users.get().values()) stop();
     },
   };
 }

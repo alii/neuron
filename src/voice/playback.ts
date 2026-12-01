@@ -5,6 +5,7 @@ import {
   StreamType,
 } from "@discordjs/voice";
 import { PassThrough } from "node:stream";
+import { createCell } from "../state/cell.ts";
 import type { VoiceSession } from "./sessions.ts";
 
 interface Playback extends Disposable {
@@ -19,17 +20,17 @@ export function createPlayback({
   connection,
   player: ttsPlayer,
 }: Pick<VoiceSession, "connection" | "player">): Playback {
-  let stop: (() => void) | undefined;
-  let stream: PassThrough | undefined;
+  const playing = createCell<{ readonly input: PassThrough; readonly stop: () => void } | null>(
+    null
+  );
 
   function start(): PassThrough {
     const input = new PassThrough();
     const player = createAudioPlayer();
 
     const end = () => {
-      if (stream !== input) return;
-      stream = undefined;
-      stop = undefined;
+      if (playing.get()?.input !== input) return;
+      playing.update(() => null);
       player.stop(true);
       input.destroy();
       connection.subscribe(ttsPlayer);
@@ -43,16 +44,15 @@ export function createPlayback({
 
     connection.subscribe(player);
     player.play(createAudioResource(input, { inputType: StreamType.Raw }));
-    stream = input;
-    stop = end;
+    playing.update(() => ({ input, stop: end }));
     console.error("ConvAI: playback stream started");
     return input;
   }
 
-  const interrupt = () => stop?.();
+  const interrupt = () => playing.get()?.stop();
 
   return {
-    write: (pcm) => void (stream ?? start()).write(pcm),
+    write: (pcm) => void (playing.get()?.input ?? start()).write(pcm),
     interrupt,
     [Symbol.dispose]: interrupt,
   };

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "bun run src/index.ts",
-    "lint": "bun lint",
+    "lint": "bun lint && eslint -c eslint.types.config.js src",
     "lint:slop": "bun lint -c oxlint.slop.json",
     "format:check": "bun fmt --check",
     "check": "bun check",
@@ -34,6 +34,7 @@
     "bun": "1.4.5-canary.20261130.1",
     "eslint": "^10.16.0",
     "eslint-plugin-functional": "^10.0.1",
+    "samey": "github:trainiac-hq/samey",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0"
   },

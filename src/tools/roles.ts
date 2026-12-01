@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 
 export function registerRoleTools(
@@ -76,9 +77,13 @@ export function registerRoleTools(
       try {
         const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
-        const options: Record<string, unknown> = { name, hoist, mentionable };
-        if (color !== undefined) options.color = color;
-        if (permissions) options.permissions = permissions;
+        const options = compact({
+          name,
+          hoist,
+          mentionable,
+          color,
+          permissions: permissions || undefined,
+        });
 
         const role = await guild.roles.create(options as any);
         return successResponse({
@@ -121,12 +126,13 @@ export function registerRoleTools(
         const role = await guild.roles.fetch(roleId);
         if (!role) return formatError("Role not found");
 
-        const options: Record<string, unknown> = {};
-        if (name !== undefined) options.name = name;
-        if (color !== undefined) options.color = color;
-        if (hoist !== undefined) options.hoist = hoist;
-        if (mentionable !== undefined) options.mentionable = mentionable;
-        if (permissions !== undefined) options.permissions = permissions;
+        const options = compact({
+          name,
+          color,
+          hoist,
+          mentionable,
+          permissions,
+        });
 
         const edited = await role.edit(options as any);
         return successResponse({

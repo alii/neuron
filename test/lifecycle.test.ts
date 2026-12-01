@@ -105,10 +105,14 @@ test("two apps share nothing", () => {
 
 function fakeAgent(queue: unknown[] = []) {
   const speaking = new EventEmitter();
+  const cleanups = new Set<() => void>();
   const session = {
     connection: { receiver: { speaking }, subscribe() {} },
     player: {},
-    cleanups: new Set<() => void>(),
+    onLeave(cleanup: () => void) {
+      cleanups.add(cleanup);
+      return () => void cleanups.delete(cleanup);
+    },
   } as unknown as VoiceSession;
   const format = { format: "pcm", sampleRate: 16000 };
   let closed = 0;
@@ -116,8 +120,7 @@ function fakeAgent(queue: unknown[] = []) {
     conversationId: "c",
     inputFormat: format,
     outputFormat: format,
-    queue,
-    onMessage() {},
+    onMessage: (handle: (event: unknown) => void) => queue.forEach(handle),
     onDisconnect() {},
     sendMessage() {},
     close: () => closed++,
@@ -129,20 +132,20 @@ function fakeAgent(queue: unknown[] = []) {
     events: buffer,
     connect: async () => connection as any,
   });
-  return { agents, session, speaking, buffer, closed: () => closed };
+  return { agents, cleanups, speaking, buffer, closed: () => closed };
 }
 
 describe("voice agents", () => {
   test("leaving voice stops the agent and everything it started", async () => {
-    const { agents, session, speaking, closed } = fakeAgent();
+    const { agents, cleanups, speaking, closed } = fakeAgent();
     await agents.start("1", "a", {});
     expect(agents.status("1")?.active).toBe(true);
     expect(speaking.listenerCount("start")).toBe(1);
 
-    for (const cleanup of [...session.cleanups]) cleanup();
+    for (const cleanup of [...cleanups]) cleanup();
     expect(agents.status("1")).toBeNull();
     expect(speaking.listenerCount("start")).toBe(0);
-    expect(session.cleanups.size).toBe(0);
+    expect(cleanups.size).toBe(0);
     expect(closed()).toBe(1);
     expect(agents.stop("1")).toBe(false);
   });

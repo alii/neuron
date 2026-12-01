@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { ChannelType } from "discord.js";
+import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 
 function channelTypeToString(type: ChannelType): string {
@@ -80,20 +81,18 @@ export function registerChannelTools(
         const channel = await client.channels.fetch(channelId);
         if (!channel) return formatError("Channel not found");
 
-        const base: Record<string, unknown> = {
+        const base = compact({
           id: channel.id,
           type: channelTypeToString(channel.type),
-        };
-
-        if ("name" in channel) base.name = (channel as any).name;
-        if ("topic" in channel) base.topic = (channel as any).topic;
-        if ("parentId" in channel) base.parentId = (channel as any).parentId;
-        if ("nsfw" in channel) base.nsfw = (channel as any).nsfw;
-        if ("rateLimitPerUser" in channel)
-          base.rateLimitPerUser = (channel as any).rateLimitPerUser;
-        if ("position" in channel) base.position = (channel as any).position;
-        if ("bitrate" in channel) base.bitrate = (channel as any).bitrate;
-        if ("userLimit" in channel) base.userLimit = (channel as any).userLimit;
+          name: (channel as any).name,
+          topic: (channel as any).topic,
+          parentId: (channel as any).parentId,
+          nsfw: (channel as any).nsfw,
+          rateLimitPerUser: (channel as any).rateLimitPerUser,
+          position: (channel as any).position,
+          bitrate: (channel as any).bitrate,
+          userLimit: (channel as any).userLimit,
+        });
 
         return successResponse(base);
       } catch (error) {
@@ -132,9 +131,12 @@ export function registerChannelTools(
       try {
         const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
-        const options: Record<string, unknown> = { name, type };
-        if (parentId) options.parent = parentId;
-        if (topic) options.topic = topic;
+        const options = compact({
+          name,
+          type,
+          parent: parentId || undefined,
+          topic: topic || undefined,
+        });
 
         const channel = await guild.channels.create(options as any);
         return successResponse({
@@ -186,13 +188,14 @@ export function registerChannelTools(
         if (!channel || !("edit" in channel))
           return formatError("Channel not found or cannot be edited");
 
-        const options: Record<string, unknown> = {};
-        if (name !== undefined) options.name = name;
-        if (topic !== undefined) options.topic = topic;
-        if (nsfw !== undefined) options.nsfw = nsfw;
-        if (rateLimitPerUser !== undefined) options.rateLimitPerUser = rateLimitPerUser;
-        if (parentId !== undefined) options.parent = parentId;
-        if (position !== undefined) options.position = position;
+        const options = compact({
+          name,
+          topic,
+          nsfw,
+          rateLimitPerUser,
+          parent: parentId,
+          position,
+        });
 
         const edited = await (channel as any).edit(options);
         return successResponse({

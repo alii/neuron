@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { WebhookClient, type TextChannel } from "discord.js";
+import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 import { embedSchema } from "../mcp/schemas.ts";
 
@@ -32,8 +33,7 @@ export function registerWebhookTools(
         if (!channel || !("createWebhook" in channel))
           return formatError("Channel not found or does not support webhooks");
 
-        const options: Record<string, unknown> = { name };
-        if (avatar) options.avatar = avatar;
+        const options = compact({ name, avatar: avatar || undefined });
 
         const webhook = await channel.createWebhook(options as any);
         return successResponse({
@@ -72,10 +72,12 @@ export function registerWebhookTools(
     async ({ webhookId, webhookToken, content, username, avatarURL, embeds }) => {
       try {
         const webhookClient = new WebhookClient({ id: webhookId, token: webhookToken });
-        const options: Record<string, unknown> = { content };
-        if (username) options.username = username;
-        if (avatarURL) options.avatarURL = avatarURL;
-        if (embeds) options.embeds = embeds;
+        const options = compact({
+          content,
+          username: username || undefined,
+          avatarURL: avatarURL || undefined,
+          embeds: embeds || undefined,
+        });
 
         const msg = await webhookClient.send(options);
         webhookClient.destroy();

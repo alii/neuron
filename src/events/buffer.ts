@@ -1,9 +1,12 @@
+import { createCell } from "../state/cell.ts";
+import { withoutItem } from "../state/immutable.ts";
+
 export interface DiscordEvent {
-  type: string;
-  timestamp: string;
-  channelId?: string | null;
-  guildId?: string | null;
-  [key: string]: unknown;
+  readonly type: string;
+  readonly timestamp: string;
+  readonly channelId?: string | null;
+  readonly guildId?: string | null;
+  readonly [key: string]: unknown;
 }
 
 interface WaitOptions {
@@ -13,7 +16,7 @@ interface WaitOptions {
 }
 
 interface WaitResult {
-  readonly events: DiscordEvent[];
+  readonly events: readonly DiscordEvent[];
   readonly fromBuffer: boolean;
   readonly timedOut: boolean;
 }
@@ -21,7 +24,7 @@ interface WaitResult {
 export interface EventBuffer extends Disposable {
   readonly push: (event: DiscordEvent) => void;
   /** Take everything that's buffered. */
-  readonly drain: () => DiscordEvent[];
+  readonly drain: () => readonly DiscordEvent[];
   readonly wait: (options: WaitOptions) => Promise<WaitResult>;
 }
 
@@ -29,12 +32,18 @@ const MAX_BUFFER = 500;
 // People often send a few messages at once, so wait a little for the rest.
 const BATCH_MS = 500;
 
+type Waiter = (event: DiscordEvent) => void;
+
 export function createEventBuffer(): EventBuffer {
-  const buffer: DiscordEvent[] = [];
-  const waiters = new Set<(event: DiscordEvent) => void>();
+  const buffer = createCell<readonly DiscordEvent[]>([]);
+  const waiters = createCell<readonly Waiter[]>([]);
   const closing = new AbortController();
 
-  const drain = () => buffer.splice(0);
+  function drain(): readonly DiscordEvent[] {
+    const events = buffer.get();
+    buffer.update(() => []);
+    return events;
+  }
 
   function wait({ matches, timeoutMs, signal }: WaitOptions): Promise<WaitResult> {
     const stop = signal ? AbortSignal.any([signal, closing.signal]) : closing.signal;
@@ -47,31 +56,29 @@ export function createEventBuffer(): EventBuffer {
 
     const { promise, resolve } = Promise.withResolvers<WaitResult>();
     const stack = new DisposableStack();
-    const collected: DiscordEvent[] = [];
-    let batching = false;
+    const collected = createCell<readonly DiscordEvent[]>([]);
 
-    function finish(events: DiscordEvent[], timedOut: boolean) {
+    function finish(events: readonly DiscordEvent[], timedOut: boolean) {
       stack.dispose();
       resolve({ events, fromBuffer: false, timedOut });
     }
+
+    // Another call may have drained the buffer, so keep what we collected too.
+    const finishBatch = () =>
+      finish([...new Set([...collected.get(), ...drain().filter(matches)])], false);
 
     function after(ms: number, run: () => void) {
       const timer = setTimeout(run, ms);
       stack.defer(() => clearTimeout(timer));
     }
 
-    const onEvent = (event: DiscordEvent) => {
+    const onEvent: Waiter = (event) => {
       if (!matches(event)) return;
-      collected.push(event);
-      if (batching) return;
-      batching = true;
-      // Another call may have drained the buffer, so keep what we collected too.
-      after(BATCH_MS, () =>
-        finish([...new Set([...collected, ...drain().filter(matches)])], false)
-      );
+      const events = collected.update((current) => [...current, event]);
+      if (events.length === 1) after(BATCH_MS, finishBatch);
     };
-    waiters.add(onEvent);
-    stack.defer(() => void waiters.delete(onEvent));
+    waiters.update((current) => [...current, onEvent]);
+    stack.defer(() => void waiters.update((current) => withoutItem(current, onEvent)));
 
     // Leave the buffer alone when we're cancelled, so the next call gets it.
     const onStop = () => finish([], true);
@@ -79,10 +86,7 @@ export function createEventBuffer(): EventBuffer {
     stack.defer(() => stop.removeEventListener("abort", onStop));
 
     if (timeoutMs !== undefined) {
-      after(timeoutMs, () => {
-        if (collected.length === 0) return finish([], true);
-        finish([...new Set([...collected, ...drain().filter(matches)])], false);
-      });
+      after(timeoutMs, () => (collected.get().length === 0 ? finish([], true) : finishBatch()));
     }
 
     return promise;
@@ -91,15 +95,14 @@ export function createEventBuffer(): EventBuffer {
   return {
     push(event) {
       if (closing.signal.aborted) return;
-      buffer.push(event);
-      buffer.splice(0, buffer.length - MAX_BUFFER);
-      for (const waiter of waiters) waiter(event);
+      buffer.update((current) => [...current, event].slice(-MAX_BUFFER));
+      for (const waiter of waiters.get()) waiter(event);
     },
     drain,
     wait,
     [Symbol.dispose]() {
       closing.abort();
-      buffer.length = 0;
+      drain();
     },
   };
 }

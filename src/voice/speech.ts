@@ -7,12 +7,13 @@ import {
 } from "@discordjs/voice";
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { Readable } from "node:stream";
+import { createCell } from "../state/cell.ts";
 import { required, type Config } from "../config.ts";
 import type { VoiceSession } from "./sessions.ts";
 
 /** Speak text with ElevenLabs. The API client is made the first time it's needed. */
 export function createSpeaker(config: Config) {
-  let client: ElevenLabsClient | undefined;
+  const api = createCell<ElevenLabsClient | undefined>(undefined);
 
   return async function speakNow(
     { connection, player }: Pick<VoiceSession, "connection" | "player">,
@@ -22,9 +23,10 @@ export function createSpeaker(config: Config) {
       throw new Error(`Voice connection is not ready (status: ${connection.state.status})`);
     }
 
-    client ??= new ElevenLabsClient({
-      apiKey: required(config.elevenLabsApiKey, "ELEVENLABS_API_KEY"),
-    });
+    const client =
+      api.get() ??
+      new ElevenLabsClient({ apiKey: required(config.elevenLabsApiKey, "ELEVENLABS_API_KEY") });
+    api.update(() => client);
 
     console.error(`TTS: generating speech for "${text.slice(0, 50)}..."`);
     const audio = await client.textToSpeech.stream(config.elevenLabsVoiceId, {
