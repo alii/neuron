@@ -1,1 +1,9 @@
-{ "trailingComma": "es5", "printWidth": 100, "singleQuote": true }
+{
+	"trailingComma": "es5",
+	"printWidth": 100,
+	"singleQuote": true,
+	"useTabs": true,
+	"bracketSpacing": false,
+	"quoteProps": "consistent",
+	"bracketSameLine": true
+}

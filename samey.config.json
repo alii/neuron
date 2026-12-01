@@ -1,15 +1,15 @@
 {
-  "ignore": ["tools/oxlint/anti-slop"],
-  "used": [
-    {
-      "files": ["package.json"],
-      "names": ["@snazzah/davey", "libsodium-wrappers"],
-      "by": "@discordjs/voice loads them for encryption"
-    },
-    {
-      "files": ["package.json"],
-      "names": ["bun", "@oxlint/plugins"],
-      "by": "Scripts run bun, and the anti-slop rules import @oxlint/plugins"
-    }
-  ]
+	"ignore": ["tools/oxlint/anti-slop"],
+	"used": [
+		{
+			"files": ["package.json"],
+			"names": ["@snazzah/davey", "libsodium-wrappers"],
+			"by": "@discordjs/voice loads them for encryption"
+		},
+		{
+			"files": ["package.json"],
+			"names": ["bun", "@oxlint/plugins"],
+			"by": "Scripts run bun, and the anti-slop rules import @oxlint/plugins"
+		}
+	]
 }

@@ -50,12 +50,12 @@ Or in an `mcpServers` config:
 
 ```json
 {
-  "mcpServers": {
-    "discord": {
-      "command": "bun",
-      "args": ["run", "/path/to/neuron/src/index.ts"]
-    }
-  }
+	"mcpServers": {
+		"discord": {
+			"command": "bun",
+			"args": ["run", "/path/to/neuron/src/index.ts"]
+		}
+	}
 }
 ```
 
