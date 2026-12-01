@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "bun run src/index.ts",
-    "lint": "bun lint && eslint -c eslint.types.config.js src",
+    "lint": "bun lint && eslint -c eslint.types.config.js src && samey && samey dead",
     "lint:slop": "bun lint -c oxlint.slop.json",
     "format:check": "bun fmt --check",
     "check": "bun check",
