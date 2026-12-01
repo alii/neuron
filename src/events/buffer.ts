@@ -39,6 +39,8 @@ const BATCH_MS = 500;
 /** Says whether it took the event. */
 type Waiter = (event: DiscordEvent) => boolean;
 
+const emptied = (): readonly DiscordEvent[] => [];
+
 export function createEventBuffer(): EventBuffer {
   const buffer = createCell<readonly DiscordEvent[]>([]);
   const waiters = createCell<readonly Waiter[]>([]);
@@ -46,7 +48,7 @@ export function createEventBuffer(): EventBuffer {
 
   function drain(): readonly DiscordEvent[] {
     const events = buffer.get();
-    buffer.update(() => []);
+    buffer.update(emptied);
     return events;
   }
 

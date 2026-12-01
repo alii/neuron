@@ -1,7 +1,13 @@
+import type { APIAttachment } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { RESTGetAPIGuildMessagesSearchResult } from "discord.js";
 import type { ToolContext } from "./context.ts";
+
+const describeAttachment = (attachment: APIAttachment) => ({
+  name: attachment.filename,
+  url: attachment.url,
+});
 
 export function registerSearchTools(
   server: McpServer,
@@ -56,7 +62,7 @@ export function registerSearchTools(
             channelId: m.channel_id,
             author: { id: m.author.id, username: m.author.username },
             content: m.content,
-            attachments: m.attachments.map((a) => ({ name: a.filename, url: a.url })),
+            attachments: m.attachments.map(describeAttachment),
             timestamp: m.timestamp,
             url: `https://discord.com/channels/${guildId}/${m.channel_id}/${m.id}`,
           })),

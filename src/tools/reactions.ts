@@ -1,7 +1,14 @@
+import type { User } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
 import type { TextBasedChannel } from "discord.js";
+
+const describeUser = (user: User) => ({
+  id: user.id,
+  username: user.username,
+  bot: user.bot,
+});
 
 export function registerReactionTools(
   server: McpServer,
@@ -111,13 +118,7 @@ export function registerReactionTools(
         );
         if (!reaction) return formatError("Reaction not found on this message");
         const users = await reaction.users.fetch();
-        return successResponse(
-          users.map((u) => ({
-            id: u.id,
-            username: u.username,
-            bot: u.bot,
-          }))
-        );
+        return successResponse(users.map(describeUser));
       } catch (error) {
         return formatError(error);
       }

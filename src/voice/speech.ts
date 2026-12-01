@@ -5,16 +5,43 @@ import {
   StreamType,
   VoiceConnectionStatus,
 } from "@discordjs/voice";
-import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { Readable } from "node:stream";
-import { createCell } from "../state/cell.ts";
+import { failedResponse, fetchWithRetries } from "../net/retry.ts";
 import { required, type Config } from "../config.ts";
 import type { VoiceSession } from "./sessions.ts";
 
-/** Speak text with ElevenLabs. The API client is made the first time it's needed. */
-export function createSpeaker(config: Config) {
-  const api = createCell<ElevenLabsClient | undefined>(undefined);
+const ANSWER_WITHIN_MS = 240_000;
 
+async function requestSpeech(config: Config, text: string): Promise<NonNullable<Response["body"]>> {
+  const url = new URL(
+    `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(config.elevenLabsVoiceId)}/stream`
+  );
+  url.searchParams.set("output_format", "mp3_44100_128");
+  const apiKey = required(config.elevenLabsApiKey, "ELEVENLABS_API_KEY");
+
+  const send = async () => {
+    // Only wait this long for the answer to start. Playing it can take longer.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ANSWER_WITHIN_MS);
+    try {
+      return await fetch(url, {
+        method: "POST",
+        headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ text, model_id: "eleven_turbo_v2_5" }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  const res = await fetchWithRetries(send);
+  if (!res.ok) throw await failedResponse("ElevenLabs", res);
+  if (!res.body) throw new Error("ElevenLabs returned no audio");
+  return res.body;
+}
+
+/** Speak text with ElevenLabs. */
+export function createSpeaker(config: Config) {
   return async function speakNow(
     { connection, player }: Pick<VoiceSession, "connection" | "player">,
     text: string
@@ -23,17 +50,8 @@ export function createSpeaker(config: Config) {
       throw new Error(`Voice connection is not ready (status: ${connection.state.status})`);
     }
 
-    const client =
-      api.get() ??
-      new ElevenLabsClient({ apiKey: required(config.elevenLabsApiKey, "ELEVENLABS_API_KEY") });
-    api.update(() => client);
-
     console.error(`TTS: generating speech for "${text.slice(0, 50)}..."`);
-    const audio = await client.textToSpeech.stream(config.elevenLabsVoiceId, {
-      text,
-      modelId: "eleven_turbo_v2_5",
-      outputFormat: "mp3_44100_128",
-    });
+    const audio = await requestSpeech(config, text);
 
     // We may have left while ElevenLabs was working.
     if ((connection.state.status as VoiceConnectionStatus) === VoiceConnectionStatus.Destroyed) {
@@ -41,7 +59,7 @@ export function createSpeaker(config: Config) {
       return;
     }
 
-    // stream() returns a Web ReadableStream; @discordjs/voice needs a Node Readable
+    // fetch gives a Web ReadableStream; @discordjs/voice needs a Node Readable
     player.play(
       createAudioResource(Readable.fromWeb(audio as any), { inputType: StreamType.Arbitrary })
     );

@@ -1,6 +1,16 @@
+import type { PartialPollAnswer } from "discord.js";
+import type { PollAnswer } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
+
+const toAnswer = (text: string) => ({ text });
+
+const describeAnswer = (answer: PollAnswer | PartialPollAnswer) => ({
+  id: answer.id,
+  text: answer.text,
+  votes: answer.voteCount,
+});
 
 export function registerPollTools(
   server: McpServer,
@@ -46,7 +56,7 @@ export function registerPollTools(
         const msg = await channel.send({
           poll: {
             question: { text: question },
-            answers: answers.map((text) => ({ text })),
+            answers: answers.map(toAnswer),
             duration: durationHours,
             allowMultiselect,
           },
@@ -83,7 +93,7 @@ export function registerPollTools(
         if (!poll) return formatError("That message has no poll");
         return successResponse({
           question: poll.question.text,
-          answers: poll.answers.map((a) => ({ id: a.id, text: a.text, votes: a.voteCount })),
+          answers: poll.answers.map(describeAnswer),
           expiresAt: poll.expiresAt?.toISOString() ?? null,
           finalized: poll.resultsFinalized,
         });

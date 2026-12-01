@@ -1,6 +1,15 @@
+import type { GuildEmoji } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
+
+const describeEmoji = (emoji: GuildEmoji) => ({
+  id: emoji.id,
+  name: emoji.name,
+  animated: emoji.animated,
+  mention: emoji.toString(),
+  url: emoji.imageURL(),
+});
 
 export function registerEmojiTools(
   server: McpServer,
@@ -23,15 +32,7 @@ export function registerEmojiTools(
       try {
         const guild = await client.guilds.fetch(guildId);
         const emojis = await guild.emojis.fetch();
-        return successResponse(
-          emojis.map((e) => ({
-            id: e.id,
-            name: e.name,
-            animated: e.animated,
-            mention: e.toString(),
-            url: e.imageURL(),
-          }))
-        );
+        return successResponse(emojis.map(describeEmoji));
       } catch (error) {
         return formatError(error);
       }

@@ -1,3 +1,4 @@
+import type { PermissionOverwrites } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { OverwriteType, PermissionsBitField } from "discord.js";
@@ -10,6 +11,19 @@ const permission = z.enum(
   ]
 );
 const permissions = z.array(permission).default([]);
+
+const describeOverwrites = (overwrites: PermissionOverwrites) => ({
+  id: overwrites.id,
+  type: overwrites.type === OverwriteType.Role ? "role" : "member",
+  allow: overwrites.allow.toArray(),
+  deny: overwrites.deny.toArray(),
+});
+
+const allowed = (name: string) => [name, true];
+
+const denied = (name: string) => [name, false];
+
+const cleared = (name: string) => [name, null];
 
 export function registerPermissionTools(
   server: McpServer,
@@ -33,14 +47,7 @@ export function registerPermissionTools(
         const channel = await client.channels.fetch(channelId);
         if (!channel || !("permissionOverwrites" in channel))
           return formatError("Channel not found or has no permission overrides");
-        return successResponse(
-          channel.permissionOverwrites.cache.map((o) => ({
-            id: o.id,
-            type: o.type === OverwriteType.Role ? "role" : "member",
-            allow: o.allow.toArray(),
-            deny: o.deny.toArray(),
-          }))
-        );
+        return successResponse(channel.permissionOverwrites.cache.map(describeOverwrites));
       } catch (error) {
         return formatError(error);
       }
@@ -80,9 +87,9 @@ export function registerPermissionTools(
         if (!channel || !("permissionOverwrites" in channel))
           return formatError("Channel not found or has no permission overrides");
         const changes = Object.fromEntries([
-          ...allow.map((p) => [p, true]),
-          ...deny.map((p) => [p, false]),
-          ...clear.map((p) => [p, null]),
+          ...allow.map(allowed),
+          ...deny.map(denied),
+          ...clear.map(cleared),
         ]);
         await channel.permissionOverwrites.edit(targetId, changes, {
           type: targetType === "role" ? OverwriteType.Role : OverwriteType.Member,

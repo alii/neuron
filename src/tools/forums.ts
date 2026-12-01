@@ -1,7 +1,15 @@
+import type { GuildForumTag } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType, type ForumChannel } from "discord.js";
 import type { ToolContext } from "./context.ts";
+
+const describeTag = (tag: GuildForumTag) => ({
+  id: tag.id,
+  name: tag.name,
+  moderated: tag.moderated,
+  emoji: tag.emoji,
+});
 
 export function registerForumTools(
   server: McpServer,
@@ -66,14 +74,7 @@ export function registerForumTools(
         const channel = await client.channels.fetch(channelId);
         if (channel?.type !== ChannelType.GuildForum)
           return formatError("Channel not found or is not a forum channel");
-        return successResponse(
-          channel.availableTags.map((t) => ({
-            id: t.id,
-            name: t.name,
-            moderated: t.moderated,
-            emoji: t.emoji,
-          }))
-        );
+        return successResponse(channel.availableTags.map(describeTag));
       } catch (error) {
         return formatError(error);
       }

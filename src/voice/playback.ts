@@ -15,6 +15,8 @@ interface Playback extends Disposable {
   readonly interrupt: () => void;
 }
 
+const stopped = () => null;
+
 /** Play the agent's audio on a player of its own, then give the channel back to TTS. */
 export function createPlayback({
   connection,
@@ -30,7 +32,7 @@ export function createPlayback({
 
     const end = () => {
       if (playing.get()?.input !== input) return;
-      playing.update(() => null);
+      playing.update(stopped);
       player.stop(true);
       input.destroy();
       connection.subscribe(ttsPlayer);

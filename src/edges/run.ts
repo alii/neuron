@@ -14,6 +14,8 @@ interface EdgeSetup {
   readonly stop: (why: string) => void;
 }
 
+const exitWithError = () => process.exit(1);
+
 /** Run the bot behind an edge until something stops it, then close it all. */
 export async function runEdge(setUp: (setup: EdgeSetup) => Edge): Promise<never> {
   const stopping = new AbortController();
@@ -23,7 +25,7 @@ export async function runEdge(setUp: (setup: EdgeSetup) => Edge): Promise<never>
     if (stopping.signal.aborted) return;
     console.error(`discord-mcp-server stopping: ${why}`);
     // Don't hang if something won't close.
-    setTimeout(() => process.exit(1), 5_000).unref();
+    setTimeout(exitWithError, 5_000).unref();
     stopping.abort(new Error(why));
     stopped.resolve();
   }

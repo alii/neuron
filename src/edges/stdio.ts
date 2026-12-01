@@ -10,6 +10,8 @@ interface StdioOptions {
   readonly stop: (why: string) => void;
 }
 
+const readLocalFile = (path: string) => readFile(path);
+
 /** Serve one client, on this machine, that started us. */
 export function createStdioEdge({ stdin, stdout, stop }: StdioOptions): Edge {
   // The MCP host closes our stdin when it's done with us.
@@ -21,7 +23,7 @@ export function createStdioEdge({ stdin, stdout, stop }: StdioOptions): Edge {
 
   return {
     open(core) {
-      const factory = createServerFactory({ core, readLocalFile: (path) => readFile(path) });
+      const factory = createServerFactory({ core, readLocalFile: readLocalFile });
       const handle = serveStdio(factory, { transport: new StdioServerTransport(input, stdout) });
       return { [Symbol.asyncDispose]: () => handle.close() };
     },

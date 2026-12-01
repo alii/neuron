@@ -1,8 +1,21 @@
+import type { GuildMember } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType } from "discord.js";
 import type { VoiceBasedChannel } from "discord.js";
 import type { ToolContext } from "./context.ts";
+
+const describeVoiceMember = (member: GuildMember) => ({
+  id: member.id,
+  username: member.user.username,
+  displayName: member.displayName,
+  bot: member.user.bot,
+  selfMute: member.voice.selfMute,
+  selfDeaf: member.voice.selfDeaf,
+  serverMute: member.voice.serverMute,
+  serverDeaf: member.voice.serverDeaf,
+  streaming: member.voice.streaming,
+});
 
 export function registerVoiceTools(
   server: McpServer,
@@ -164,17 +177,7 @@ export function registerVoiceTools(
           return formatError("Channel not found or is not a voice channel");
         }
         const voiceChannel = channel as VoiceBasedChannel;
-        const members = voiceChannel.members.map((m) => ({
-          id: m.id,
-          username: m.user.username,
-          displayName: m.displayName,
-          bot: m.user.bot,
-          selfMute: m.voice.selfMute,
-          selfDeaf: m.voice.selfDeaf,
-          serverMute: m.voice.serverMute,
-          serverDeaf: m.voice.serverDeaf,
-          streaming: m.voice.streaming,
-        }));
+        const members = voiceChannel.members.map(describeVoiceMember);
         return successResponse(members);
       } catch (error) {
         return formatError(error);

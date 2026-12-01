@@ -1,3 +1,4 @@
+import type { NonThreadGuildBasedChannel } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType } from "discord.js";
@@ -18,6 +19,16 @@ function channelTypeToString(type: ChannelType): string {
   };
   return map[type] ?? `unknown(${type})`;
 }
+
+const isPresent = <T>(value: T | null): value is T => value !== null;
+
+const describeChannel = (channel: NonThreadGuildBasedChannel) => ({
+  id: channel.id,
+  name: channel.name,
+  type: channelTypeToString(channel.type),
+  parentId: channel.parentId,
+  position: channel.position,
+});
 
 export function registerChannelTools(
   server: McpServer,
@@ -42,17 +53,7 @@ export function registerChannelTools(
       try {
         const guild = await client.guilds.fetch(guildId);
         const channels = await guild.channels.fetch();
-        return successResponse(
-          channels
-            .filter((c) => c !== null)
-            .map((c) => ({
-              id: c!.id,
-              name: c!.name,
-              type: channelTypeToString(c!.type),
-              parentId: c!.parentId,
-              position: c!.position,
-            }))
-        );
+        return successResponse(channels.filter(isPresent).map(describeChannel));
       } catch (error) {
         return formatError(error);
       }

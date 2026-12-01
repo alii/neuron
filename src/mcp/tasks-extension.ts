@@ -48,6 +48,9 @@ function outcome({ state }: Task) {
   };
 }
 
+const notFound = () =>
+  new ProtocolError(ProtocolErrorCode.InvalidParams, "Failed to retrieve task: Task not found");
+
 /** Let clients follow tasks. This goes on servers that speak 2026-07-28 or newer. */
 export function serveTasks(server: McpServer, tasks: TaskStore): void {
   function requireTasks(context: ServerContext): void {
@@ -56,8 +59,6 @@ export function serveTasks(server: McpServer, tasks: TaskStore): void {
       requiredCapabilities: { extensions: { [TASKS_EXTENSION]: {} } },
     });
   }
-  const notFound = () =>
-    new ProtocolError(ProtocolErrorCode.InvalidParams, "Failed to retrieve task: Task not found");
 
   const handle = (
     method: string,

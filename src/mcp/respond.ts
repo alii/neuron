@@ -20,6 +20,11 @@ function describeError(error: unknown): string {
   return error.message;
 }
 
+const plain = (data: unknown): TextContent => ({
+  type: "text",
+  text: JSON.stringify(data, null, 2),
+});
+
 /** Answers to tool calls. Each one also carries events that came in since the last. */
 export function createResponder(events: Pick<EventBuffer, "drain">) {
   function withEvents(text: string): TextContent[] {
@@ -34,11 +39,6 @@ export function createResponder(events: Pick<EventBuffer, "drain">) {
       },
     ];
   }
-
-  const plain = (data: unknown): TextContent => ({
-    type: "text",
-    text: JSON.stringify(data, null, 2),
-  });
 
   return {
     /** Just the data, without any other events. */

@@ -1,7 +1,20 @@
+import type { GuildMember } from "discord.js";
+import type { Role } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
+
+const describeRole = (role: Role) => ({ id: role.id, name: role.name, color: role.hexColor });
+
+const describeMember = (member: GuildMember) => ({
+  id: member.id,
+  username: member.user.username,
+  displayName: member.displayName,
+  nickname: member.nickname,
+  bot: member.user.bot,
+  joinedAt: member.joinedAt?.toISOString() ?? null,
+});
 
 export function registerMemberTools(
   server: McpServer,
@@ -67,7 +80,7 @@ export function registerMemberTools(
           nickname: member.nickname,
           avatar: member.displayAvatarURL(),
           joinedAt: member.joinedAt?.toISOString() ?? null,
-          roles: member.roles.cache.map((r) => ({ id: r.id, name: r.name, color: r.hexColor })),
+          roles: member.roles.cache.map(describeRole),
           permissions: member.permissions.toArray(),
           communicationDisabledUntil: member.communicationDisabledUntil?.toISOString() ?? null,
         });
@@ -107,16 +120,7 @@ export function registerMemberTools(
         const options = compact({ limit, query: query || undefined });
 
         const members = await guild.members.fetch(options);
-        return successResponse(
-          members.map((m) => ({
-            id: m.id,
-            username: m.user.username,
-            displayName: m.displayName,
-            nickname: m.nickname,
-            bot: m.user.bot,
-            joinedAt: m.joinedAt?.toISOString() ?? null,
-          }))
-        );
+        return successResponse(members.map(describeMember));
       } catch (error) {
         return formatError(error);
       }

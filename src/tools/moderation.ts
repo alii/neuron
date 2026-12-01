@@ -1,9 +1,29 @@
+import type { GuildAuditLogsEntry } from "discord.js";
+import type { GuildBan } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { AuditLogEvent } from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const auditLogEvents = Object.keys(AuditLogEvent).filter((key) => Number.isNaN(Number(key)));
+
+const describeBan = (ban: GuildBan) => ({
+  userId: ban.user.id,
+  username: ban.user.username,
+  reason: ban.reason ?? null,
+});
+
+const isAuditLogEvent = (name: string) => auditLogEvents.includes(name);
+
+const describeEntry = (entry: GuildAuditLogsEntry) => ({
+  id: entry.id,
+  action: AuditLogEvent[entry.action],
+  executorId: entry.executorId,
+  targetId: entry.targetId,
+  reason: entry.reason,
+  changes: entry.changes,
+  createdAt: entry.createdAt.toISOString(),
+});
 
 export function registerModerationTools(
   server: McpServer,
@@ -29,13 +49,7 @@ export function registerModerationTools(
       try {
         const guild = await client.guilds.fetch(guildId);
         const bans = await guild.bans.fetch({ limit });
-        return successResponse(
-          bans.map((b) => ({
-            userId: b.user.id,
-            username: b.user.username,
-            reason: b.reason ?? null,
-          }))
-        );
+        return successResponse(bans.map(describeBan));
       } catch (error) {
         return formatError(error);
       }
@@ -123,7 +137,7 @@ export function registerModerationTools(
         userId: z.string().optional().describe("Only actions by this user"),
         action: z
           .string()
-          .refine((name) => auditLogEvents.includes(name), {
+          .refine(isAuditLogEvent, {
             message: `Must be one of: ${auditLogEvents.join(", ")}`,
           })
           .optional()
@@ -143,17 +157,7 @@ export function registerModerationTools(
         const guild = await client.guilds.fetch(guildId);
         const type = action ? AuditLogEvent[action as keyof typeof AuditLogEvent] : undefined;
         const logs = await guild.fetchAuditLogs({ limit, user: userId, type, before });
-        return successResponse(
-          logs.entries.map((e) => ({
-            id: e.id,
-            action: AuditLogEvent[e.action],
-            executorId: e.executorId,
-            targetId: e.targetId,
-            reason: e.reason,
-            changes: e.changes,
-            createdAt: e.createdAt.toISOString(),
-          }))
-        );
+        return successResponse(logs.entries.map(describeEntry));
       } catch (error) {
         return formatError(error);
       }

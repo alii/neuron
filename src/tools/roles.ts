@@ -1,7 +1,20 @@
+import type { Role } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
+
+const describeRole = (role: Role) => ({
+  id: role.id,
+  name: role.name,
+  color: role.hexColor,
+  hoist: role.hoist,
+  position: role.position,
+  mentionable: role.mentionable,
+  managed: role.managed,
+  memberCount: role.members.size,
+  permissions: role.permissions.toArray(),
+});
 
 export function registerRoleTools(
   server: McpServer,
@@ -26,19 +39,7 @@ export function registerRoleTools(
       try {
         const guild = await client.guilds.fetch(guildId);
         const roles = await guild.roles.fetch();
-        return successResponse(
-          roles.map((r) => ({
-            id: r.id,
-            name: r.name,
-            color: r.hexColor,
-            hoist: r.hoist,
-            position: r.position,
-            mentionable: r.mentionable,
-            managed: r.managed,
-            memberCount: r.members.size,
-            permissions: r.permissions.toArray(),
-          }))
-        );
+        return successResponse(roles.map(describeRole));
       } catch (error) {
         return formatError(error);
       }

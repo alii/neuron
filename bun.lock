@@ -7,7 +7,6 @@
         "@discordjs/opus": "^0.11.0",
         "@discordjs/voice": "^0.19.2",
         "@elevenlabs/client": "^1.38.0",
-        "@elevenlabs/elevenlabs-js": "^2.80.0",
         "@modelcontextprotocol/server": "^2.4.0",
         "@snazzah/davey": "^0.1.12",
         "discord.js": "^14.28.1",
@@ -59,8 +58,6 @@
     "@discordjs/ws": ["@discordjs/ws@1.2.3", "", { "dependencies": { "@discordjs/collection": "^2.1.0", "@discordjs/rest": "^2.5.1", "@discordjs/util": "^1.1.0", "@sapphire/async-queue": "^1.5.2", "@types/ws": "^8.5.10", "@vladfrangu/async_event_emitter": "^2.2.4", "discord-api-types": "^0.38.1", "tslib": "^2.6.2", "ws": "^8.17.0" } }, "sha512-wPlQDxEmlDg5IxhJPuxXr3Vy9AjYq5xCvFWGJyD7w7Np8ZGu+Mc+97LCoEc/+AYCo2IDpKioiH0/c/mj5ZR9Uw=="],
 
     "@elevenlabs/client": ["@elevenlabs/client@1.38.0", "", { "dependencies": { "@elevenlabs/types": "0.31.0", "livekit-client": "^2.21.0" } }, "sha512-UZZG0M+hQyQq2jRaZVDxBkk7gl4a4OBYNEZVL/0YZ+saPkNJl2lWecZY7GdHrym3RC0Ep2RFvsyHJS8IBvSJ2w=="],
-
-    "@elevenlabs/elevenlabs-js": ["@elevenlabs/elevenlabs-js@2.80.0", "", { "dependencies": { "ws": "^8.18.3" } }, "sha512-0ZeOpmQ2yanafeJxO/sZ7P/okylNyO5U1zTuAh1olfwUuA4IDuJ9yNYbL/efd3yg1UjcQXNAmlEGl4UESjQ/Xw=="],
 
     "@elevenlabs/types": ["@elevenlabs/types@0.31.0", "", {}, "sha512-zqKRONrRfFXzoAKhK64i/EsRUTQsagtFvQl2iJZw5KRttolzU6QhtBpuZxG+I6nmprJR8yzb9inQHY/su6AF2g=="],
 

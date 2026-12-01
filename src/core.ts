@@ -26,6 +26,8 @@ export interface Core extends AsyncDisposable {
   readonly agents: VoiceAgents;
 }
 
+const destroyClient = (client: Client) => client.destroy();
+
 /** Start everything. Disposing the core stops it all again, newest first. */
 export async function startCore({
   config,
@@ -44,7 +46,7 @@ export async function startCore({
       signal,
       createClient,
     }),
-    (current) => current.destroy()
+    destroyClient
   );
   stack.use(bufferEvents(client, events));
 

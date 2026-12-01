@@ -46,6 +46,33 @@ describe("task store", () => {
     expect(tasks.cancel("nope")).toBe(false);
   });
 
+  test("finished tasks don't stop new ones from starting", async () => {
+    using tasks = createTaskStore(Date.now);
+    const unread: string[] = [];
+    for (let i = 0; i < 500; i++) {
+      const { id } = tasks.start({
+        run: async () => "hi",
+        toResult: asText,
+        onUnread: (value) => void unread.push(value),
+      });
+      await Bun.sleep(0);
+      expect(tasks.poll(id)?.state.status).toBe("completed");
+    }
+    expect(unread).toEqual([]);
+  });
+
+  test("too many running tasks are turned away", () => {
+    using tasks = createTaskStore(Date.now);
+    const start = () =>
+      tasks.start({
+        run: () => new Promise<string>(() => {}),
+        toResult: asText,
+        onUnread: () => {},
+      });
+    for (let i = 0; i < 100; i++) start();
+    expect(start).toThrow("Too many");
+  });
+
   test("gives back what an absent client didn't read, and only that", async () => {
     let now = 0;
     using tasks = createTaskStore(() => now);

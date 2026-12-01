@@ -1,9 +1,17 @@
+import type { Webhook } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { WebhookClient, type TextChannel } from "discord.js";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 import { embedSchema } from "../mcp/schemas.ts";
+
+const describeWebhook = (webhook: Webhook) => ({
+  id: webhook.id,
+  name: webhook.name,
+  channelId: webhook.channelId,
+  ownerId: webhook.owner?.id ?? null,
+});
 
 export function registerWebhookTools(
   server: McpServer,
@@ -132,14 +140,7 @@ export function registerWebhookTools(
         if (!channel || !("fetchWebhooks" in channel))
           return formatError("Channel not found or does not support webhooks");
         const webhooks = await channel.fetchWebhooks();
-        return successResponse(
-          webhooks.map((w) => ({
-            id: w.id,
-            name: w.name,
-            channelId: w.channelId,
-            ownerId: w.owner?.id ?? null,
-          }))
-        );
+        return successResponse(webhooks.map(describeWebhook));
       } catch (error) {
         return formatError(error);
       }

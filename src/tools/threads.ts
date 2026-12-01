@@ -1,7 +1,19 @@
+import type { AnyThreadChannel } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType, type TextChannel, type ThreadChannel } from "discord.js";
 import type { ToolContext } from "./context.ts";
+
+const describeThread = (thread: AnyThreadChannel) => ({
+  id: thread.id,
+  name: thread.name,
+  ownerId: thread.ownerId,
+  archived: thread.archived,
+  locked: thread.locked,
+  messageCount: thread.messageCount,
+  appliedTags: thread.appliedTags,
+  createdAt: thread.createdAt?.toISOString() ?? null,
+});
 
 export function registerThreadTools(
   server: McpServer,
@@ -232,18 +244,7 @@ export function registerThreadTools(
         const { threads } = archived
           ? await channel.threads.fetchArchived()
           : await channel.threads.fetchActive();
-        return successResponse(
-          threads.map((t) => ({
-            id: t.id,
-            name: t.name,
-            ownerId: t.ownerId,
-            archived: t.archived,
-            locked: t.locked,
-            messageCount: t.messageCount,
-            appliedTags: t.appliedTags,
-            createdAt: t.createdAt?.toISOString() ?? null,
-          }))
-        );
+        return successResponse(threads.map(describeThread));
       } catch (error) {
         return formatError(error);
       }

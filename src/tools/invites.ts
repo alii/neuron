@@ -1,7 +1,19 @@
+import type { Invite } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
 import type { TextChannel } from "discord.js";
+
+const describeInvite = (invite: Invite) => ({
+  code: invite.code,
+  url: invite.url,
+  channelId: invite.channelId,
+  inviterId: invite.inviterId,
+  uses: invite.uses,
+  maxUses: invite.maxUses,
+  maxAge: invite.maxAge,
+  expiresAt: invite.expiresAt?.toISOString() ?? null,
+});
 
 export function registerInviteTools(
   server: McpServer,
@@ -66,18 +78,7 @@ export function registerInviteTools(
       try {
         const guild = await client.guilds.fetch(guildId);
         const invites = await guild.invites.fetch();
-        return successResponse(
-          invites.map((i) => ({
-            code: i.code,
-            url: i.url,
-            channelId: i.channelId,
-            inviterId: i.inviterId,
-            uses: i.uses,
-            maxUses: i.maxUses,
-            maxAge: i.maxAge,
-            expiresAt: i.expiresAt?.toISOString() ?? null,
-          }))
-        );
+        return successResponse(invites.map(describeInvite));
       } catch (error) {
         return formatError(error);
       }

@@ -39,10 +39,19 @@ interface Entry {
   readonly forget: () => void;
 }
 
-const MAX_TASKS = 100;
+const MAX_WORKING = 100;
+const MAX_SETTLED = 100;
 // A client that stops asking has gone away, so don't keep working for it.
 const ABANDONED_AFTER_MS = 10 * 60_000;
 const SWEEP_EVERY_MS = 60_000;
+
+const noop = () => {};
+
+const isWorking = ([, entry]: readonly [string, Entry]) => entry.task.state.status === "working";
+const isSettled = ([, entry]: readonly [string, Entry]) => entry.task.state.status !== "working";
+/** Whether dropping it loses nothing. */
+const isDone = ([, entry]: readonly [string, Entry]) => entry.forget === noop;
+const isUnread = ([, entry]: readonly [string, Entry]) => entry.forget !== noop;
 
 export function createTaskStore(now: () => number): TaskStore {
   const entries = createCell<ReadonlyMap<string, Entry>>(new Map());
@@ -67,6 +76,14 @@ export function createTaskStore(now: () => number): TaskStore {
     for (const [id, entry] of entries.get()) if (entry.lastPolled < oldest) drop(id);
   }
 
+  /** Finished tasks are only kept so clients can look at them, so drop the oldest. */
+  function trim(): void {
+    const settled = [...entries.get()].filter(isSettled);
+    const leastNeeded = [...settled.filter(isDone), ...settled.filter(isUnread)];
+    const extra = Math.max(0, settled.length - MAX_SETTLED);
+    for (const [id] of leastNeeded.slice(0, extra)) drop(id);
+  }
+
   function settle(id: string, state: TaskState): void {
     patch(id, (entry) =>
       entry.task.state.status === "working"
@@ -81,7 +98,10 @@ export function createTaskStore(now: () => number): TaskStore {
     sweep,
     start({ run, toResult, onUnread }) {
       sweep();
-      if (entries.get().size >= MAX_TASKS) throw new Error("Too many tasks are already running");
+      trim();
+      if ([...entries.get()].filter(isWorking).length >= MAX_WORKING) {
+        throw new Error("Too many tasks are already running");
+      }
 
       const id = crypto.randomUUID();
       const controller = new AbortController();
@@ -92,7 +112,7 @@ export function createTaskStore(now: () => number): TaskStore {
         task,
         lastPolled: now(),
         abort: () => controller.abort(),
-        forget() {},
+        forget: noop,
       };
       entries.update((all) => withEntry(all, id, entry));
 
@@ -117,7 +137,7 @@ export function createTaskStore(now: () => number): TaskStore {
       patch(id, (current) => ({
         ...current,
         lastPolled: now(),
-        forget: read ? () => {} : current.forget,
+        forget: read ? noop : current.forget,
       }));
       return entry.task;
     },

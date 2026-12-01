@@ -1,6 +1,15 @@
+import type { Guild } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
+
+const describeGuild = (guild: Guild) => ({
+  id: guild.id,
+  name: guild.name,
+  memberCount: guild.memberCount,
+  icon: guild.iconURL(),
+  ownerId: guild.ownerId,
+});
 
 export function registerGuildTools(
   server: McpServer,
@@ -22,13 +31,7 @@ export function registerGuildTools(
     },
     async () => {
       try {
-        const guilds = client.guilds.cache.map((g) => ({
-          id: g.id,
-          name: g.name,
-          memberCount: g.memberCount,
-          icon: g.iconURL(),
-          ownerId: g.ownerId,
-        }));
+        const guilds = client.guilds.cache.map(describeGuild);
         return successResponse(guilds);
       } catch (error) {
         return formatError(error);

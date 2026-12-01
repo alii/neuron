@@ -1,3 +1,4 @@
+import type { GuildScheduledEvent } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
@@ -7,6 +8,20 @@ import {
 } from "discord.js";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
+
+const describeEvent = (event: GuildScheduledEvent) => ({
+  id: event.id,
+  name: event.name,
+  description: event.description,
+  startTime: event.scheduledStartAt?.toISOString(),
+  endTime: event.scheduledEndAt?.toISOString() ?? null,
+  status: event.status,
+  entityType: event.entityType,
+  channelId: event.channelId,
+  location: event.entityMetadata?.location ?? null,
+  userCount: event.userCount,
+  url: event.url,
+});
 
 export function registerEventTools(
   server: McpServer,
@@ -94,21 +109,7 @@ export function registerEventTools(
       try {
         const guild = await client.guilds.fetch(guildId);
         const events = await guild.scheduledEvents.fetch();
-        return successResponse(
-          events.map((e) => ({
-            id: e.id,
-            name: e.name,
-            description: e.description,
-            startTime: e.scheduledStartAt?.toISOString(),
-            endTime: e.scheduledEndAt?.toISOString() ?? null,
-            status: e.status,
-            entityType: e.entityType,
-            channelId: e.channelId,
-            location: e.entityMetadata?.location ?? null,
-            userCount: e.userCount,
-            url: e.url,
-          }))
-        );
+        return successResponse(events.map(describeEvent));
       } catch (error) {
         return formatError(error);
       }

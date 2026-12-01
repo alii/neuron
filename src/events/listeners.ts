@@ -1,3 +1,5 @@
+import type { Attachment } from "discord.js";
+import type { Embed } from "discord.js";
 import { listenTo } from "../discord/listen.ts";
 import type { EventBuffer } from "./buffer.ts";
 import { Events } from "discord.js";
@@ -9,6 +11,13 @@ import type {
   PartialGuildMember,
   ThreadChannel,
 } from "discord.js";
+
+const embedToJSON = (embed: Embed) => embed.toJSON();
+
+const describeAttachment = (attachment: Attachment) => ({
+  name: attachment.name,
+  url: attachment.url,
+});
 
 /** Put what happens on Discord in the buffer, until it's disposed. */
 export function bufferEvents(client: Client, events: Pick<EventBuffer, "push">): Disposable {
@@ -26,10 +35,10 @@ export function bufferEvents(client: Client, events: Pick<EventBuffer, "push">):
           bot: message.author.bot,
         },
         content: message.content,
-        embeds: message.embeds.length > 0 ? message.embeds.map((e) => e.toJSON()) : undefined,
+        embeds: message.embeds.length > 0 ? message.embeds.map(embedToJSON) : undefined,
         attachments:
           message.attachments.size > 0
-            ? [...message.attachments.values()].map((a) => ({ name: a.name, url: a.url }))
+            ? [...message.attachments.values()].map(describeAttachment)
             : undefined,
         replyTo: message.reference?.messageId ?? null,
         url: message.url,

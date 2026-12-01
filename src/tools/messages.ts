@@ -1,3 +1,5 @@
+import type { Attachment } from "discord.js";
+import type { Embed } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ChannelType, type Message, type MessagePin } from "discord.js";
@@ -5,16 +7,21 @@ import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 import { embedSchema } from "../mcp/schemas.ts";
 
+const embedToJSON = (embed: Embed) => embed.toJSON();
+
+const describeAttachment = (attachment: Attachment) => ({
+  name: attachment.name,
+  url: attachment.url,
+  size: attachment.size,
+});
+
 function serializeMessage(m: Message) {
   return {
     id: m.id,
     author: { id: m.author.id, username: m.author.username, bot: m.author.bot },
     content: m.content,
-    embeds: m.embeds.length > 0 ? m.embeds.map((e) => e.toJSON()) : undefined,
-    attachments:
-      m.attachments.size > 0
-        ? m.attachments.map((a) => ({ name: a.name, url: a.url, size: a.size }))
-        : undefined,
+    embeds: m.embeds.length > 0 ? m.embeds.map(embedToJSON) : undefined,
+    attachments: m.attachments.size > 0 ? m.attachments.map(describeAttachment) : undefined,
     timestamp: m.createdAt.toISOString(),
     editedAt: m.editedAt?.toISOString() ?? null,
     replyTo: m.reference?.messageId ?? null,
@@ -22,6 +29,8 @@ function serializeMessage(m: Message) {
     url: m.url,
   };
 }
+
+const messageOf = (pin: MessagePin) => pin.message;
 
 export function registerMessageTools(
   server: McpServer,
@@ -283,7 +292,7 @@ export function registerMessageTools(
           return formatError("Channel not found or is not a text channel");
         const fetchAll = async (before?: Date): Promise<readonly Message[]> => {
           const page = await channel.messages.fetchPins({ before });
-          const messages = page.items.map((pin: MessagePin) => pin.message);
+          const messages = page.items.map(messageOf);
           const last = page.items.at(-1)?.pinnedAt;
           return page.hasMore && last ? [...messages, ...(await fetchAll(last))] : messages;
         };

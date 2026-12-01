@@ -1,22 +1,7 @@
+import { failedResponse, fetchWithRetries } from "../net/retry.ts";
+
 const OPENAI_IMAGE_ENDPOINT = "https://api.openai.com/v1/images/generations";
 const OPENAI_IMAGE_EDIT_ENDPOINT = "https://api.openai.com/v1/images/edits";
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-// exponential backoff with jitter, capped at 30s
-function backoffMs(attempt: number): number {
-  return Math.min(30_000, 2 ** attempt * 1_000) + Math.floor(Math.random() * 1_000);
-}
-
-async function safeText(res: Response): Promise<string> {
-  try {
-    return (await res.text()).slice(0, 500);
-  } catch {
-    return res.statusText;
-  }
-}
 
 type ImageMode =
   | { readonly kind: "generate"; readonly quality: string | undefined }
@@ -30,8 +15,6 @@ interface GenerateParams {
   readonly size: string;
   readonly mode: ImageMode;
 }
-
-const MAX_ATTEMPTS = 4;
 
 function editForm({ model, prompt, size }: GenerateParams, sources: readonly Buffer[]): FormData {
   const form = new FormData();
@@ -76,25 +59,9 @@ async function readImage(res: Response): Promise<Buffer> {
   throw new Error("OpenAI returned no image data");
 }
 
-/** Make or edit an image. It tries again on network errors, 429 and 5xx. */
-export function generateImage(params: GenerateParams): Promise<Buffer> {
-  return tryImage(params, 1);
-}
-
-async function tryImage(params: GenerateParams, attempt: number): Promise<Buffer> {
-  const retry = async (error: unknown): Promise<Buffer> => {
-    if (attempt >= MAX_ATTEMPTS) {
-      throw error instanceof Error ? error : new Error("Image generation failed after retries");
-    }
-    await sleep(backoffMs(attempt));
-    return tryImage(params, attempt + 1);
-  };
-
-  const res = await request(params).catch((error: unknown) => ({ error }));
-  if ("error" in res && !(res instanceof Response)) return retry(res.error);
-  if (res.ok) return readImage(res);
-
-  const error = new Error(`OpenAI API ${res.status}: ${await safeText(res)}`);
-  if (res.status === 429 || res.status >= 500) return retry(error);
-  throw error;
+/** Make or edit an image. */
+export async function generateImage(params: GenerateParams): Promise<Buffer> {
+  const res = await fetchWithRetries(() => request(params));
+  if (!res.ok) throw await failedResponse("OpenAI", res);
+  return readImage(res);
 }
