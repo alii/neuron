@@ -5,7 +5,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerEmojiTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_get_emojis",
@@ -22,7 +22,6 @@ export function registerEmojiTools(
     },
     async ({ guildId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const emojis = await guild.emojis.fetch();
         return successResponse(
@@ -67,7 +66,6 @@ export function registerEmojiTools(
     },
     async ({ guildId, name, filepath, imageUrl, reason }) => {
       try {
-        const client = await getDiscordClient();
         if (!filepath === !imageUrl) return formatError("Give exactly one of filepath or imageUrl");
         const guild = await client.guilds.fetch(guildId);
         const attachment = filepath ? await readFile(filepath) : (imageUrl as string);
@@ -99,7 +97,6 @@ export function registerEmojiTools(
     },
     async ({ guildId, emojiId, name, reason }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const emoji = await guild.emojis.edit(emojiId, { name, reason });
         return successResponse({ id: emoji.id, name: emoji.name });
@@ -128,7 +125,6 @@ export function registerEmojiTools(
     },
     async ({ guildId, emojiId, reason }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         await guild.emojis.delete(emojiId, reason);
         return successResponse({ success: true, deletedEmojiId: emojiId });

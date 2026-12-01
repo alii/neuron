@@ -5,7 +5,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerRoleTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_get_roles",
@@ -24,7 +24,6 @@ export function registerRoleTools(
     },
     async ({ guildId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const roles = await guild.roles.fetch();
         return successResponse(
@@ -75,7 +74,6 @@ export function registerRoleTools(
     },
     async ({ guildId, name, color, hoist, mentionable, permissions }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const options = compact({
           name,
@@ -121,7 +119,6 @@ export function registerRoleTools(
     },
     async ({ guildId, roleId, name, color, hoist, mentionable, permissions }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const role = await guild.roles.fetch(roleId);
         if (!role) return formatError("Role not found");
@@ -164,7 +161,6 @@ export function registerRoleTools(
     },
     async ({ guildId, roleId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const role = await guild.roles.fetch(roleId);
         if (!role) return formatError("Role not found");

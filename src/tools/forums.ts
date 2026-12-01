@@ -5,7 +5,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerForumTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_create_forum_post",
@@ -27,7 +27,6 @@ export function registerForumTools(
     },
     async ({ channelId, title, content, tags }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel || channel.type !== ChannelType.GuildForum) {
           return formatError("Channel not found or is not a forum channel");
@@ -64,7 +63,6 @@ export function registerForumTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (channel?.type !== ChannelType.GuildForum)
           return formatError("Channel not found or is not a forum channel");

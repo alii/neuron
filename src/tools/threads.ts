@@ -5,7 +5,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerThreadTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_create_thread",
@@ -36,7 +36,6 @@ export function registerThreadTools(
     },
     async ({ channelId, name, messageId, type, autoArchiveDuration }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel) return formatError("Channel not found");
 
@@ -83,7 +82,6 @@ export function registerThreadTools(
     },
     async ({ threadId }) => {
       try {
-        const client = await getDiscordClient();
         const thread = await client.channels.fetch(threadId);
         if (!thread?.isThread()) return formatError("Thread not found");
         await thread.delete();
@@ -112,7 +110,6 @@ export function registerThreadTools(
     },
     async ({ threadId, locked }) => {
       try {
-        const client = await getDiscordClient();
         const thread = await client.channels.fetch(threadId);
         if (!thread?.isThread()) return formatError("Thread not found");
         await thread.setArchived(true);
@@ -141,7 +138,6 @@ export function registerThreadTools(
     },
     async ({ threadId }) => {
       try {
-        const client = await getDiscordClient();
         const thread = await client.channels.fetch(threadId);
         if (!thread?.isThread()) return formatError("Thread not found");
         await thread.setArchived(false);
@@ -170,7 +166,6 @@ export function registerThreadTools(
     },
     async ({ threadId, userId }) => {
       try {
-        const client = await getDiscordClient();
         const thread = await client.channels.fetch(threadId);
         if (!thread?.isThread()) return formatError("Thread not found");
         await thread.members.add(userId);
@@ -199,7 +194,6 @@ export function registerThreadTools(
     },
     async ({ threadId, userId }) => {
       try {
-        const client = await getDiscordClient();
         const thread = await client.channels.fetch(threadId);
         if (!thread?.isThread()) return formatError("Thread not found");
         await thread.members.remove(userId);
@@ -232,7 +226,6 @@ export function registerThreadTools(
     },
     async ({ channelId, archived }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel || !("threads" in channel))
           return formatError("Channel not found or does not support threads");

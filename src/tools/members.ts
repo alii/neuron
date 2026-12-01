@@ -5,7 +5,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerMemberTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_get_user",
@@ -24,7 +24,6 @@ export function registerMemberTools(
     },
     async ({ userId }) => {
       try {
-        const client = await getDiscordClient();
         const user = await client.users.fetch(userId);
         return successResponse({
           id: user.id,
@@ -59,7 +58,6 @@ export function registerMemberTools(
     },
     async ({ guildId, userId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const member = await guild.members.fetch(userId);
         return successResponse({
@@ -104,7 +102,6 @@ export function registerMemberTools(
     },
     async ({ guildId, limit, query }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
 
         const options = compact({ limit, query: query || undefined });
@@ -152,7 +149,6 @@ export function registerMemberTools(
     },
     async ({ guildId, userId, reason, deleteMessageSeconds }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const options = compact({
           reason: reason || undefined,
@@ -185,7 +181,6 @@ export function registerMemberTools(
     },
     async ({ guildId, userId, reason }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const member = await guild.members.fetch(userId);
         await member.kick(reason);
@@ -221,7 +216,6 @@ export function registerMemberTools(
     },
     async ({ guildId, userId, durationMs, reason }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const member = await guild.members.fetch(userId);
         await member.timeout(durationMs, reason ?? undefined);
@@ -255,7 +249,6 @@ export function registerMemberTools(
     },
     async ({ guildId, userId, roleId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const member = await guild.members.fetch(userId);
         await member.roles.add(roleId);
@@ -285,7 +278,6 @@ export function registerMemberTools(
     },
     async ({ guildId, userId, roleId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const member = await guild.members.fetch(userId);
         await member.roles.remove(roleId);

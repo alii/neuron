@@ -4,7 +4,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerPollTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_create_poll",
@@ -40,7 +40,6 @@ export function registerPollTools(
     },
     async ({ channelId, question, answers, durationHours, allowMultiselect }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel?.isSendable())
           return formatError("Channel not found or the bot can't send messages there");
@@ -77,7 +76,6 @@ export function registerPollTools(
     },
     async ({ channelId, messageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -113,7 +111,6 @@ export function registerPollTools(
     },
     async ({ channelId, messageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");

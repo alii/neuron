@@ -10,7 +10,7 @@ export function listenTo(client: Client, attach: (listen: Listen) => void): Disp
   const stack = new DisposableStack();
   attach((event, handler) => {
     client.on(event, handler);
-    stack.defer(() => void client.off(event, handler));
+    stack.defer(() => client.off(event, handler));
   });
   return stack;
 }

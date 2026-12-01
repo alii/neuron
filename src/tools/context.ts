@@ -1,5 +1,5 @@
 import type { Config } from "../config.ts";
-import type { Discord } from "../discord/client.ts";
+import type { Client } from "discord.js";
 import type { EventBuffer } from "../events/buffer.ts";
 import type { Responder } from "../mcp/respond.ts";
 import type { VoiceAgents } from "../voice/agents.ts";
@@ -10,7 +10,7 @@ export interface ToolContext {
   readonly successResponse: Responder["successResponse"];
   readonly formatError: Responder["formatError"];
   readonly config: Config;
-  readonly getDiscordClient: Discord["getClient"];
+  readonly client: Client;
   readonly events: EventBuffer;
   readonly voice: VoiceSessions;
   readonly agents: VoiceAgents;

@@ -4,7 +4,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerGuildTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_get_guilds",
@@ -22,7 +22,6 @@ export function registerGuildTools(
     },
     async () => {
       try {
-        const client = await getDiscordClient();
         const guilds = client.guilds.cache.map((g) => ({
           id: g.id,
           name: g.name,
@@ -54,7 +53,6 @@ export function registerGuildTools(
     },
     async ({ guildId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         return successResponse({
           id: guild.id,

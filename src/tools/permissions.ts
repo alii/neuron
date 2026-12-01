@@ -13,7 +13,7 @@ const permissions = z.array(permission).default([]);
 
 export function registerPermissionTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_get_channel_permissions",
@@ -30,7 +30,6 @@ export function registerPermissionTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel || !("permissionOverwrites" in channel))
           return formatError("Channel not found or has no permission overrides");
@@ -72,7 +71,6 @@ export function registerPermissionTools(
     },
     async ({ channelId, targetId, targetType, allow, deny, clear, reason }) => {
       try {
-        const client = await getDiscordClient();
         const listed = [...allow, ...deny, ...clear];
         if (listed.length === 0)
           return formatError("List at least one permission in allow, deny or clear");

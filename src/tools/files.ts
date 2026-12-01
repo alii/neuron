@@ -11,7 +11,7 @@ const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 export function registerFileTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_send_file",
@@ -34,7 +34,6 @@ export function registerFileTools(
     },
     async ({ channelId, filepaths, content, replyToMessageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel?.isSendable())
           return formatError("Channel not found or the bot can't send messages there");
@@ -81,7 +80,6 @@ export function registerFileTools(
     },
     async ({ channelId, messageId, index }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");

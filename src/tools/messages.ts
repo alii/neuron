@@ -25,7 +25,7 @@ function serializeMessage(m: Message) {
 
 export function registerMessageTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_send_message",
@@ -47,7 +47,6 @@ export function registerMessageTools(
     },
     async ({ channelId, content, embeds, replyToMessageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -86,7 +85,6 @@ export function registerMessageTools(
     },
     async ({ channelId, messageId, content, embeds }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -121,7 +119,6 @@ export function registerMessageTools(
     },
     async ({ channelId, messageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -161,7 +158,6 @@ export function registerMessageTools(
     },
     async ({ channelId, limit, before, after }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -194,7 +190,6 @@ export function registerMessageTools(
     },
     async ({ channelId, messageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -224,7 +219,6 @@ export function registerMessageTools(
     },
     async ({ channelId, messageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -255,7 +249,6 @@ export function registerMessageTools(
     },
     async ({ channelId, messageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -285,7 +278,6 @@ export function registerMessageTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -327,7 +319,6 @@ export function registerMessageTools(
     },
     async ({ channelId, count }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as any;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -362,7 +353,6 @@ export function registerMessageTools(
     },
     async ({ userId, content, embeds }) => {
       try {
-        const client = await getDiscordClient();
         const user = await client.users.fetch(userId);
         const msg = await user.send({ content, embeds });
         return successResponse({ messageId: msg.id, channelId: msg.channelId, url: msg.url });
@@ -388,7 +378,6 @@ export function registerMessageTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel?.isSendable())
           return formatError("Channel not found or the bot can't send messages there");
@@ -419,7 +408,6 @@ export function registerMessageTools(
     },
     async ({ channelId, messageId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (channel?.type !== ChannelType.GuildAnnouncement)
           return formatError("Channel not found or is not an announcement channel");

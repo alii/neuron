@@ -6,7 +6,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerVoiceTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError, voice, agents }: ToolContext
+  { client, successResponse, formatError, voice, agents }: ToolContext
 ): void {
   server.registerTool(
     "discord_join_voice",
@@ -27,7 +27,6 @@ export function registerVoiceTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (
           !channel ||
@@ -157,7 +156,6 @@ export function registerVoiceTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (
           !channel ||

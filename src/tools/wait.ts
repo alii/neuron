@@ -33,7 +33,7 @@ function matchesFilter(
 
 export function registerWaitTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError, events }: ToolContext
+  { successResponse, formatError, events }: ToolContext
 ): void {
   server.registerTool(
     "discord_wait_for_events",
@@ -95,8 +95,6 @@ export function registerWaitTools(
     },
     async ({ channelId, guildId, eventTypes, timeoutSeconds, includeBotMessages }, { signal }) => {
       try {
-        // Make sure the bot is connected, or no events would come.
-        await getDiscordClient();
         const result = await events.wait({
           matches: (event) =>
             matchesFilter(event, channelId, guildId, eventTypes, includeBotMessages),

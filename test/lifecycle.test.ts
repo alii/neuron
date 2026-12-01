@@ -1,11 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { EventEmitter } from "node:events";
 import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Client, Events } from "discord.js";
 import { startApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
-import { createDiscord } from "../src/discord/client.ts";
+import { connectDiscord } from "../src/discord/client.ts";
 import { createEventBuffer, type DiscordEvent } from "../src/events/buffer.ts";
 import { createVoiceAgents } from "../src/voice/agents.ts";
 import type { VoiceSession } from "../src/voice/sessions.ts";
@@ -55,28 +55,33 @@ describe("event buffer", () => {
   });
 });
 
-describe("discord", () => {
-  test("tries again after a failed login", async () => {
-    const clients = [fakeClient(() => Promise.reject(new Error("no"))), fakeClient(logsIn)];
-    await using discord = createDiscord({
-      token: "x",
-      onReady: () => new DisposableStack(),
-      create: () => clients.shift()!,
-    });
-    await expect(discord.getClient()).rejects.toThrow("no");
-    await discord.getClient();
+const running = () => new AbortController().signal;
+
+describe("login", () => {
+  test("a bad token stops the app and closes the client", async () => {
+    const client = fakeClient(() => Promise.reject(new Error("bad token")));
+    const destroy = spyOn(client, "destroy");
+    const [transport] = InMemoryTransport.createLinkedPair();
+    const start = startApp({ config, transport, signal: running(), createClient: () => client });
+    await expect(start).rejects.toThrow("bad token");
+    expect(destroy).toHaveBeenCalled();
   });
 
-  test("disposing ends a login that never finishes", async () => {
-    const discord = createDiscord({
-      token: "x",
-      onReady: () => new DisposableStack(),
-      create: () => fakeClient(() => new Promise(() => {})),
-    });
-    const connecting = discord.getClient().catch((e: Error) => e.message);
-    await discord[Symbol.asyncDispose]();
-    expect(await connecting).toContain("closed");
-    await expect(discord.getClient()).rejects.toThrow("closed");
+  test("a missing token says which variable to set", async () => {
+    const [transport] = InMemoryTransport.createLinkedPair();
+    const empty = loadConfig({}, "/nowhere");
+    const start = startApp({ config: empty, transport, signal: running() });
+    await expect(start).rejects.toThrow("DISCORD_BOT_TOKEN");
+  });
+
+  test("stopping ends a login that never finishes", async () => {
+    const stop = new AbortController();
+    const client = fakeClient(() => new Promise(() => {}));
+    const destroy = spyOn(client, "destroy");
+    const start = connectDiscord({ token: "x", signal: stop.signal, create: () => client });
+    stop.abort(new Error("stopped"));
+    await expect(start).rejects.toThrow("stopped");
+    expect(destroy).toHaveBeenCalled();
   });
 });
 
@@ -84,16 +89,19 @@ test("the app takes every listener off when it stops", async () => {
   const client = fakeClient(logsIn);
   const count = () => client.listenerCount(Events.MessageCreate);
   const [ours, theirs] = InMemoryTransport.createLinkedPair();
-  const app = await startApp({ config, transport: ours, createClient: () => client });
+  const app = await startApp({
+    config,
+    transport: ours,
+    signal: running(),
+    createClient: () => client,
+  });
   const mcp = new McpClient({ name: "test", version: "1" });
   await mcp.connect(theirs);
   expect((await mcp.listTools()).tools).toHaveLength(81);
 
-  const before = count();
-  await mcp.callTool({ name: "discord_get_guilds", arguments: {} });
-  expect(count()).toBe(before + 2);
+  expect(count()).toBe(2);
   await app[Symbol.asyncDispose]();
-  expect(count()).toBe(before);
+  expect(count()).toBe(0);
 });
 
 test("two apps share nothing", () => {

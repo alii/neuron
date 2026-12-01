@@ -11,7 +11,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerImageTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError, config }: ToolContext
+  { client, successResponse, formatError, config }: ToolContext
 ): void {
   server.registerTool(
     "discord_generate_image",
@@ -116,9 +116,7 @@ export function registerImageTools(
         }
 
         const sourceBuffers: Buffer[] = [
-          ...(await Promise.all(
-            userIds.map(async (id) => resolveAvatar(await getDiscordClient(), id))
-          )),
+          ...(await Promise.all(userIds.map(async (id) => resolveAvatar(client, id)))),
           ...(await Promise.all(imageUrls.map(resolveUrl))),
           ...(await Promise.all(filepaths.map(resolveFile))),
         ];
@@ -134,7 +132,6 @@ export function registerImageTools(
         const filename = `image-${Date.now()}.png`;
 
         if (channelId) {
-          const client = await getDiscordClient();
           const channel = (await client.channels.fetch(channelId)) as any;
           if (!channel?.isTextBased())
             return formatError("Channel not found or is not a text channel");

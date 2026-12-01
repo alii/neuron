@@ -5,7 +5,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerAvatarTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_set_avatar",
@@ -30,7 +30,6 @@ export function registerAvatarTools(
         if (!filepath && !imageUrl)
           return formatError("Provide at least one of filepath or imageUrl");
 
-        const client = await getDiscordClient();
         if (!client.user) return formatError("Discord client user not ready");
 
         const buffer = filepath

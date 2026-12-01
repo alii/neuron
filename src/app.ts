@@ -1,8 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { Client } from "discord.js";
-import type { Config } from "./config.ts";
-import { createDiscord } from "./discord/client.ts";
+import { required, type Config } from "./config.ts";
+import { connectDiscord } from "./discord/client.ts";
 import { createEventBuffer } from "./events/buffer.ts";
 import { bufferEvents } from "./events/listeners.ts";
 import { sendNotifications } from "./events/notifications.ts";
@@ -14,6 +14,8 @@ import { createVoiceSessions } from "./voice/sessions.ts";
 interface AppOptions {
   readonly config: Config;
   readonly transport: Transport;
+  /** Stops the app from starting, if it hasn't yet. */
+  readonly signal: AbortSignal;
   readonly createClient?: () => Client;
 }
 
@@ -21,6 +23,7 @@ interface AppOptions {
 export async function startApp({
   config,
   transport,
+  signal,
   createClient,
 }: AppOptions): Promise<AsyncDisposable> {
   await using stack = new AsyncDisposableStack();
@@ -33,18 +36,16 @@ export async function startApp({
 
   const events = stack.use(createEventBuffer());
 
-  const discord = stack.use(
-    createDiscord({
-      token: config.discordToken,
+  const client = stack.adopt(
+    await connectDiscord({
+      token: required(config.discordToken, "DISCORD_BOT_TOKEN"),
+      signal,
       create: createClient,
-      onReady(client) {
-        const listeners = new DisposableStack();
-        listeners.use(bufferEvents(client, events));
-        listeners.use(sendNotifications(client, server));
-        return listeners;
-      },
-    })
+    }),
+    (current) => current.destroy()
   );
+  stack.use(bufferEvents(client, events));
+  stack.use(sendNotifications(client, server));
 
   const voice = stack.use(createVoiceSessions(config));
   const agents = stack.use(createVoiceAgents({ config, voice, events }));
@@ -52,7 +53,7 @@ export async function startApp({
   registerAllTools(server, {
     ...createResponder(events),
     config,
-    getDiscordClient: discord.getClient,
+    client,
     events,
     voice,
     agents,

@@ -21,7 +21,7 @@ function channelTypeToString(type: ChannelType): string {
 
 export function registerChannelTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_get_channels",
@@ -40,7 +40,6 @@ export function registerChannelTools(
     },
     async ({ guildId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const channels = await guild.channels.fetch();
         return successResponse(
@@ -77,7 +76,6 @@ export function registerChannelTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel) return formatError("Channel not found");
 
@@ -129,7 +127,6 @@ export function registerChannelTools(
     },
     async ({ guildId, name, type, parentId, topic }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const options = compact({
           name,
@@ -183,7 +180,6 @@ export function registerChannelTools(
     },
     async ({ channelId, name, topic, nsfw, rateLimitPerUser, parentId, position }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel || !("edit" in channel))
           return formatError("Channel not found or cannot be edited");
@@ -225,7 +221,6 @@ export function registerChannelTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel || !("delete" in channel))
           return formatError("Channel not found or cannot be deleted");

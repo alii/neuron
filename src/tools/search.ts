@@ -5,7 +5,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerSearchTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_search_messages",
@@ -39,7 +39,6 @@ export function registerSearchTools(
     },
     async ({ guildId, content, authorId, channelId, has, limit, offset }) => {
       try {
-        const client = await getDiscordClient();
         const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
         if (content) query.set("content", content);
         if (authorId) query.set("author_id", authorId);

@@ -7,7 +7,7 @@ const auditLogEvents = Object.keys(AuditLogEvent).filter((key) => Number.isNaN(N
 
 export function registerModerationTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_get_bans",
@@ -27,7 +27,6 @@ export function registerModerationTools(
     },
     async ({ guildId, limit }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const bans = await guild.bans.fetch({ limit });
         return successResponse(
@@ -62,7 +61,6 @@ export function registerModerationTools(
     },
     async ({ guildId, userId, reason }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         await guild.bans.remove(userId, reason);
         return successResponse({ success: true, unbannedUserId: userId });
@@ -98,7 +96,6 @@ export function registerModerationTools(
     },
     async ({ guildId, userId, nickname, voiceChannelId, reason }) => {
       try {
-        const client = await getDiscordClient();
         if (nickname === undefined && voiceChannelId === undefined)
           return formatError("Give a nickname or a voiceChannelId to change");
         const guild = await client.guilds.fetch(guildId);
@@ -143,7 +140,6 @@ export function registerModerationTools(
     },
     async ({ guildId, userId, action, limit, before }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const type = action ? AuditLogEvent[action as keyof typeof AuditLogEvent] : undefined;
         const logs = await guild.fetchAuditLogs({ limit, user: userId, type, before });

@@ -36,6 +36,9 @@ export default tseslint.config(
       "no-restricted-imports": ["error", { paths: ["process", "node:process"] }],
     },
   },
-  { files: ["src/index.ts"], rules: { "no-restricted-globals": "off" } },
+  {
+    files: ["src/index.ts"],
+    rules: { "no-restricted-globals": "off", "no-restricted-syntax": "off" },
+  },
   { files: ["src/state/cell.ts"], rules: { "functional/no-let": "off" } }
 );

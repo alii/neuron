@@ -10,7 +10,7 @@ import type { ToolContext } from "./context.ts";
 
 export function registerEventTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_create_event",
@@ -48,7 +48,6 @@ export function registerEventTools(
     },
     async ({ guildId, name, startTime, endTime, entityType, channelId, location, description }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
 
         const options = compact({
@@ -93,7 +92,6 @@ export function registerEventTools(
     },
     async ({ guildId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const events = await guild.scheduledEvents.fetch();
         return successResponse(
@@ -135,7 +133,6 @@ export function registerEventTools(
     },
     async ({ guildId, eventId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const event = await guild.scheduledEvents.fetch(eventId);
         await event.delete();
@@ -174,7 +171,6 @@ export function registerEventTools(
     },
     async ({ guildId, eventId, name, description, startTime, endTime, location, status }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const statuses = {
           active: GuildScheduledEventStatus.Active,

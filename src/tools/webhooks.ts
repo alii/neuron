@@ -7,7 +7,7 @@ import { embedSchema } from "../mcp/schemas.ts";
 
 export function registerWebhookTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_create_webhook",
@@ -28,7 +28,6 @@ export function registerWebhookTools(
     },
     async ({ channelId, name, avatar }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as TextChannel;
         if (!channel || !("createWebhook" in channel))
           return formatError("Channel not found or does not support webhooks");
@@ -105,7 +104,6 @@ export function registerWebhookTools(
     },
     async ({ webhookId }) => {
       try {
-        const client = await getDiscordClient();
         const webhook = await client.fetchWebhook(webhookId);
         await webhook.delete();
         return successResponse({ success: true, deletedWebhookId: webhookId });
@@ -130,7 +128,6 @@ export function registerWebhookTools(
     },
     async ({ channelId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = await client.channels.fetch(channelId);
         if (!channel || !("fetchWebhooks" in channel))
           return formatError("Channel not found or does not support webhooks");

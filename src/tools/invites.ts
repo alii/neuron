@@ -5,7 +5,7 @@ import type { TextChannel } from "discord.js";
 
 export function registerInviteTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_create_invite",
@@ -31,7 +31,6 @@ export function registerInviteTools(
     },
     async ({ channelId, maxAge, maxUses }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as TextChannel;
         if (!channel) return formatError("Channel not found");
         const invite = await channel.createInvite({ maxAge, maxUses });
@@ -65,7 +64,6 @@ export function registerInviteTools(
     },
     async ({ guildId }) => {
       try {
-        const client = await getDiscordClient();
         const guild = await client.guilds.fetch(guildId);
         const invites = await guild.invites.fetch();
         return successResponse(
@@ -103,7 +101,6 @@ export function registerInviteTools(
     },
     async ({ code }) => {
       try {
-        const client = await getDiscordClient();
         const invite = await client.fetchInvite(code);
         await invite.delete();
         return successResponse({ success: true, deletedCode: code });

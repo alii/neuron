@@ -5,7 +5,7 @@ import type { TextBasedChannel } from "discord.js";
 
 export function registerReactionTools(
   server: McpServer,
-  { getDiscordClient, successResponse, formatError }: ToolContext
+  { client, successResponse, formatError }: ToolContext
 ): void {
   server.registerTool(
     "discord_add_reaction",
@@ -27,7 +27,6 @@ export function registerReactionTools(
     },
     async ({ channelId, messageId, emoji }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -64,7 +63,6 @@ export function registerReactionTools(
     },
     async ({ channelId, messageId, emoji, userId }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
@@ -104,7 +102,6 @@ export function registerReactionTools(
     },
     async ({ channelId, messageId, emoji }) => {
       try {
-        const client = await getDiscordClient();
         const channel = (await client.channels.fetch(channelId)) as TextBasedChannel;
         if (!channel?.isTextBased())
           return formatError("Channel not found or is not a text channel");
