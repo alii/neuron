@@ -1,6 +1,6 @@
-import type { GuildEmoji } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { GuildEmoji } from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const describeEmoji = (emoji: GuildEmoji) => ({

@@ -1,15 +1,15 @@
-import type { Attachment } from "discord.js";
-import type { Embed } from "discord.js";
 import { listenTo } from "../discord/listen.ts";
 import type { EventBuffer } from "./buffer.ts";
-import { Events } from "discord.js";
-import type {
-  Client,
-  Message,
-  PartialMessage,
-  GuildMember,
-  PartialGuildMember,
-  ThreadChannel,
+import {
+  type Attachment,
+  type Embed,
+  Events,
+  type Client,
+  type Message,
+  type PartialMessage,
+  type GuildMember,
+  type PartialGuildMember,
+  type ThreadChannel,
 } from "discord.js";
 
 const embedToJSON = (embed: Embed) => embed.toJSON();

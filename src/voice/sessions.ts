@@ -1,5 +1,5 @@
-import type { VoiceConnectionState } from "@discordjs/voice";
 import {
+  type VoiceConnectionState,
   AudioPlayerStatus,
   createAudioPlayer,
   entersState,

@@ -1,8 +1,7 @@
-import type { Invite } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
-import type { TextChannel } from "discord.js";
+import type { Invite, TextChannel } from "discord.js";
 
 const describeInvite = (invite: Invite) => ({
   code: invite.code,

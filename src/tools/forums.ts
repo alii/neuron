@@ -1,7 +1,6 @@
-import type { GuildForumTag } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { ChannelType, type ForumChannel } from "discord.js";
+import { type GuildForumTag, ChannelType, type ForumChannel } from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const describeTag = (tag: GuildForumTag) => ({

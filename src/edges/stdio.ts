@@ -23,7 +23,7 @@ export function createStdioEdge({ stdin, stdout, stop }: StdioOptions): Edge {
 
   return {
     open(core) {
-      const factory = createServerFactory({ core, readLocalFile: readLocalFile });
+      const factory = createServerFactory({ core, readLocalFile });
       const handle = serveStdio(factory, { transport: new StdioServerTransport(input, stdout) });
       return { [Symbol.asyncDispose]: () => handle.close() };
     },

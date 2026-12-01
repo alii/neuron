@@ -1,7 +1,11 @@
-import type { AnyThreadChannel } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { ChannelType, type TextChannel, type ThreadChannel } from "discord.js";
+import {
+  type AnyThreadChannel,
+  ChannelType,
+  type TextChannel,
+  type ThreadChannel,
+} from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const describeThread = (thread: AnyThreadChannel) => ({

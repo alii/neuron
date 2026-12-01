@@ -1,7 +1,6 @@
-import type { GuildMember } from "discord.js";
-import type { Role } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { GuildMember, Role } from "discord.js";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 

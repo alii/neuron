@@ -1,8 +1,7 @@
-import type { User } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ToolContext } from "./context.ts";
-import type { TextBasedChannel } from "discord.js";
+import type { User, TextBasedChannel } from "discord.js";
 
 const describeUser = (user: User) => ({
   id: user.id,

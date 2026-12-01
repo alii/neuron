@@ -25,6 +25,9 @@ const plain = (data: unknown): TextContent => ({
   text: JSON.stringify(data, null, 2),
 });
 
+/** Just the data, without any other events. */
+const plainResponse = (data: unknown) => ({ content: [plain(data)] });
+
 /** Answers to tool calls. Each one also carries events that came in since the last. */
 export function createResponder(events: Pick<EventBuffer, "drain">) {
   function withEvents(text: string): TextContent[] {
@@ -41,8 +44,7 @@ export function createResponder(events: Pick<EventBuffer, "drain">) {
   }
 
   return {
-    /** Just the data, without any other events. */
-    plainResponse: (data: unknown) => ({ content: [plain(data)] }),
+    plainResponse,
     successResponse: (data: unknown) => ({ content: withEvents(plain(data).text) }),
     formatError: (error: unknown) => ({ content: withEvents(describeError(error)), isError: true }),
   };

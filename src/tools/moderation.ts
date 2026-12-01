@@ -1,8 +1,6 @@
-import type { GuildAuditLogsEntry } from "discord.js";
-import type { GuildBan } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { AuditLogEvent } from "discord.js";
+import { type GuildAuditLogsEntry, type GuildBan, AuditLogEvent } from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const auditLogEvents = Object.keys(AuditLogEvent).filter((key) => Number.isNaN(Number(key)));

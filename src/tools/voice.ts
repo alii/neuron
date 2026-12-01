@@ -1,8 +1,6 @@
-import type { GuildMember } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { ChannelType } from "discord.js";
-import type { VoiceBasedChannel } from "discord.js";
+import { type GuildMember, ChannelType, type VoiceBasedChannel } from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const describeVoiceMember = (member: GuildMember) => ({

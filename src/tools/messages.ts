@@ -1,8 +1,12 @@
-import type { Attachment } from "discord.js";
-import type { Embed } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { ChannelType, type Message, type MessagePin } from "discord.js";
+import {
+  type Attachment,
+  type Embed,
+  ChannelType,
+  type Message,
+  type MessagePin,
+} from "discord.js";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 import { embedSchema } from "../mcp/schemas.ts";

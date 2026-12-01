@@ -1,7 +1,6 @@
-import type { NonThreadGuildBasedChannel } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { ChannelType } from "discord.js";
+import { type NonThreadGuildBasedChannel, ChannelType } from "discord.js";
 import { compact } from "../state/immutable.ts";
 import type { ToolContext } from "./context.ts";
 

@@ -1,7 +1,6 @@
-import type { APIAttachment } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { RESTGetAPIGuildMessagesSearchResult } from "discord.js";
+import type { APIAttachment, RESTGetAPIGuildMessagesSearchResult } from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const describeAttachment = (attachment: APIAttachment) => ({

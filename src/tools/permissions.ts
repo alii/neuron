@@ -1,7 +1,6 @@
-import type { PermissionOverwrites } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { OverwriteType, PermissionsBitField } from "discord.js";
+import { type PermissionOverwrites, OverwriteType, PermissionsBitField } from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const permission = z.enum(

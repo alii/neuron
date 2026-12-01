@@ -1,7 +1,6 @@
-import type { PartialPollAnswer } from "discord.js";
-import type { PollAnswer } from "discord.js";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { PartialPollAnswer, PollAnswer } from "discord.js";
 import type { ToolContext } from "./context.ts";
 
 const toAnswer = (text: string) => ({ text });
